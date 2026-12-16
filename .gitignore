@@ -1,0 +1,20 @@
+node_modules/
+dist/
+coverage/
+*.log
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Runtime data: uploaded files and the SQLite database
+data/
+uploads/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+
+.DS_Store
+Thumbs.db
