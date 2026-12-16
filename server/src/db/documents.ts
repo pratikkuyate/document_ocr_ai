@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { documentStatusSchema, fileTypeSchema, type Document, type FileType } from '@workbench/shared';
 import { z } from 'zod';
 import type { Database, Queryable } from './database';
@@ -11,6 +10,7 @@ const rowSchema = z
     size_bytes: z.number(),
     status: documentStatusSchema,
     error: z.string().nullable(),
+    warning: z.string().nullable(),
     created_at: z.date(),
   })
   .transform(
@@ -21,31 +21,40 @@ const rowSchema = z
       sizeBytes: row.size_bytes,
       status: row.status,
       error: row.error,
+      warning: row.warning,
       createdAt: row.created_at.toISOString(),
     }),
   );
 
 // Never includes the file content or the owner.
-const COLUMNS = 'id, filename, file_type, size_bytes, status, error, created_at';
+const COLUMNS = 'id, filename, file_type, size_bytes, status, error, warning, created_at';
 
 export interface NewDocument {
+  id: string;
   ownerId: string;
   filename: string;
   fileType: FileType;
   content: Buffer;
+  /** Why the file could not be read, or null if it could. */
+  error: string | null;
+  warning: string | null;
 }
 
 export async function insertDocument(db: Queryable, document: NewDocument): Promise<Document> {
   const rows = await db.query(
-    `INSERT INTO documents (id, owner_id, filename, file_type, size_bytes, status, content)
-     VALUES ($1, $2, $3, $4, $5, 'uploaded', $6)
+    `INSERT INTO documents
+       (id, owner_id, filename, file_type, size_bytes, status, error, warning, content)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      RETURNING ${COLUMNS}`,
     [
-      randomUUID(),
+      document.id,
       document.ownerId,
       document.filename,
       document.fileType,
       document.content.length,
+      document.error === null ? 'ready' : 'failed',
+      document.error,
+      document.warning,
       document.content,
     ],
   );

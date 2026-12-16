@@ -26,13 +26,20 @@ export type ChunkLocation = z.infer<typeof chunkLocationSchema>;
 export const chunkSchema = z.object({
   id: z.string().min(1),
   documentId: z.string().min(1),
+  /** Exactly as written in the document. Quotes are checked against this. */
   text: z.string(),
+  /**
+   * Text from elsewhere in the same document that is needed to understand this
+   * chunk, such as CSV column names. It is outside the location, so it must not
+   * be quoted.
+   */
+  context: z.string().nullable(),
   location: chunkLocationSchema,
 });
 export type Chunk = z.infer<typeof chunkSchema>;
 
-/** uploaded: stored but not read yet. ready: text extracted. failed: see error. */
-export const documentStatusSchema = z.enum(['uploaded', 'ready', 'failed']);
+/** ready: the text was read. failed: it could not be read, see error. */
+export const documentStatusSchema = z.enum(['ready', 'failed']);
 export type DocumentStatus = z.infer<typeof documentStatusSchema>;
 
 export const documentSchema = z.object({
@@ -43,6 +50,8 @@ export const documentSchema = z.object({
   sizeBytes: z.number().int().positive(),
   status: documentStatusSchema,
   error: z.string().nullable(),
+  /** For example, pages without readable text that were left out. */
+  warning: z.string().nullable(),
   createdAt: z.iso.datetime(),
 });
 export type Document = z.infer<typeof documentSchema>;

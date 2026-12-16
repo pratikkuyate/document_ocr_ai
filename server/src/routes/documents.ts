@@ -30,7 +30,7 @@ export function documentsRouter(db: Database, config: Config): Router {
       content: file.buffer,
     }));
     const body: UploadResponse = {
-      results: await storeFiles(db, ownerId, received, config.maxFileSizeBytes),
+      results: await storeFiles(db, ownerId, received, config),
     };
     res.json(body);
   });

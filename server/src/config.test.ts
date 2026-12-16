@@ -10,6 +10,8 @@ describe('loadConfig', () => {
       databaseUrl: undefined,
       maxFileSizeBytes: 4 * 1024 * 1024,
       maxFilesPerUpload: 10,
+      maxPdfPages: 50,
+      maxDocumentCharacters: 300_000,
       retentionHours: 24,
       secureCookies: false,
     });

@@ -8,6 +8,7 @@ import {
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app';
 import { loadConfig } from '../config';
+import { listChunks } from '../db/chunks';
 import type { Database } from '../db/database';
 import { openPglite } from '../db/pglite';
 import { createSchema } from '../db/schema';
@@ -160,18 +161,75 @@ describe('POST /api/documents', () => {
     expect(result).toMatchObject({ document: { filename: '日本 résumé.txt' } });
   });
 
-  it('reports a storage failure without leaking details', async () => {
+  it('reports a storage failure without leaking details or leaving half a document', async () => {
+    const { cookie } = await newVisitor();
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.spyOn(db, 'query').mockRejectedValueOnce(new Error('secret row value'));
-    const results = await upload([
-      ['a.txt', 'hello'],
-      ['b.txt', 'hello'],
-    ]);
+    const transaction = db.transaction.bind(db);
+    vi.spyOn(db, 'transaction').mockImplementationOnce((work) =>
+      transaction(async (tx) => {
+        await work(tx);
+        throw new Error('secret row value');
+      }),
+    );
+    const results = await upload(
+      [
+        ['a.txt', 'hello'],
+        ['b.txt', 'hello'],
+      ],
+      cookie,
+    );
     expect(results).toMatchObject([
       { outcome: 'rejected', error: { code: 'storage_failed' } },
       { outcome: 'stored' },
     ]);
+    expect(await listNames(cookie)).toEqual(['b.txt']);
     expect(JSON.stringify([results, log.mock.calls])).not.toContain('secret');
+  });
+
+  it('reads the samples into chunks that keep their own document and location', async () => {
+    const names = ['application-form.pdf', 'trade-licence.txt', 'revenue-2024.csv'];
+    const results = await upload(
+      await Promise.all(names.map(async (name): Promise<TestFile> => [name, await sample(name)])),
+    );
+    const found = await Promise.all(
+      results.map(async (result) => {
+        if (result.outcome !== 'stored') throw new Error('not stored');
+        const chunks = await listChunks(db, result.document.id);
+        expect(chunks.every((chunk) => chunk.documentId === result.document.id)).toBe(true);
+        return chunks;
+      }),
+    );
+    expect(found.map((chunks) => chunks.map((chunk) => chunk.location))).toEqual([
+      [
+        { kind: 'pdf', page: 1 },
+        { kind: 'pdf', page: 2 },
+      ],
+      [{ kind: 'text', lineStart: 1, lineEnd: 18 }],
+      [{ kind: 'csv', rowStart: 1, rowEnd: 14 }],
+    ]);
+    expect(found[0]?.[0]?.text).toContain('14 Quayside Road');
+    expect(found[0]?.[1]?.text).toContain('5,000,000');
+    expect(found[1]?.[0]?.text).toContain('41 Quayside Road');
+    expect(found[2]?.[0]?.text).toContain('Annual revenue,4650000');
+  });
+
+  it('marks a corrupt PDF as failed with a reason and still reads the others', async () => {
+    const { cookie } = await newVisitor();
+    const results = await upload(
+      [
+        ['corrupt.pdf', await sample('corrupt.pdf')],
+        ['trade-licence.txt', await sample('trade-licence.txt')],
+      ],
+      cookie,
+    );
+    expect(results).toMatchObject([
+      {
+        outcome: 'stored',
+        document: { status: 'failed', error: 'This PDF is damaged and could not be opened.' },
+      },
+      { outcome: 'stored', document: { status: 'ready', error: null } },
+    ]);
+    expect(await listNames(cookie)).toEqual(['corrupt.pdf', 'trade-licence.txt']);
   });
 });
 

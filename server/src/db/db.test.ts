@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
+import type { Chunk } from '@workbench/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { insertChunks, listChunks } from './chunks';
 import type { Database } from './database';
-import { deleteExpired, insertDocument, listDocuments } from './documents';
+import { deleteExpired, insertDocument, listDocuments, type NewDocument } from './documents';
 import { openPglite } from './pglite';
 import { openPostgres } from './postgres';
 import { createSchema } from './schema';
@@ -63,8 +65,24 @@ describe.each([
     await db.query('DELETE FROM documents');
   });
 
-  const add = (ownerId: string, filename: string) =>
-    insertDocument(db, { ownerId, filename, fileType: 'text', content: Buffer.from('hello') });
+  const newDocument = (ownerId: string, filename: string): NewDocument => ({
+    id: randomUUID(),
+    ownerId,
+    filename,
+    fileType: 'text',
+    content: Buffer.from('hello'),
+    error: null,
+    warning: null,
+  });
+  const add = (ownerId: string, filename: string) => insertDocument(db, newDocument(ownerId, filename));
+
+  const newChunk = (documentId: string, text: string, context: string | null = null): Chunk => ({
+    id: randomUUID(),
+    documentId,
+    text,
+    context,
+    location: { kind: 'csv', rowStart: 2, rowEnd: 3 },
+  });
 
   const makeOlder = (id: string, hours: number) =>
     db.query(
@@ -96,8 +114,7 @@ describe.each([
   it('stores the file content byte for byte', async () => {
     const content = Buffer.from(Array.from({ length: 256 }, (_, byte) => byte));
     const saved = await insertDocument(db, {
-      ownerId: 'ann',
-      filename: "O'Brien; DROP TABLE documents.pdf",
+      ...newDocument('ann', "O'Brien; DROP TABLE documents.pdf"),
       fileType: 'pdf',
       content,
     });
@@ -105,7 +122,7 @@ describe.each([
       filename: "O'Brien; DROP TABLE documents.pdf",
       fileType: 'pdf',
       sizeBytes: 256,
-      status: 'uploaded',
+      status: 'ready',
       error: null,
     });
     const [row] = await db.query('SELECT content FROM documents WHERE id = $1', [saved.id]);
@@ -126,10 +143,7 @@ describe.each([
     const recent = await add('ann', 'recent.txt');
     const oldAnalysis = await addAnalysis(old.id);
     const recentAnalysis = await addAnalysis(recent.id);
-    await db.query(`INSERT INTO chunks VALUES ($1, $2, 0, 'hello', '{"kind":"image"}')`, [
-      randomUUID(),
-      old.id,
-    ]);
+    await insertChunks(db, [newChunk(old.id, 'hello')]);
     await makeOlder(old.id, 25);
     await makeOlder(recent.id, 23);
 
@@ -144,6 +158,24 @@ describe.each([
     expect(analyses).not.toContainEqual({ id: oldAnalysis });
   });
 
+  it('keeps chunks in order with their document id, location and context', async () => {
+    const first = await add('ann', 'a.csv');
+    const second = await add('ann', 'b.csv');
+    const chunks = [newChunk(first.id, 'x,"1"\n', 'a,b'), newChunk(first.id, 'é 日本 😀')];
+    const other = newChunk(second.id, 'other');
+    await insertChunks(db, chunks);
+    await insertChunks(db, [other]);
+    expect(await listChunks(db, first.id)).toEqual(chunks);
+    expect(await listChunks(db, second.id)).toEqual([other]);
+  });
+
+  it('adds new columns to tables made by an earlier version', async () => {
+    await db.query('ALTER TABLE documents DROP COLUMN warning');
+    await db.query('ALTER TABLE chunks DROP COLUMN context');
+    await createSchema(db);
+    expect((await add('ann', 'a.txt')).warning).toBeNull();
+  });
+
   it('enforces foreign keys', async () => {
     await expect(addAnalysis(randomUUID())).rejects.toThrow(/foreign key/);
   });
@@ -151,12 +183,7 @@ describe.each([
   it('rolls back a failed transaction and keeps working', async () => {
     await expect(
       db.transaction(async (tx) => {
-        await insertDocument(tx, {
-          ownerId: 'ann',
-          filename: 'a.txt',
-          fileType: 'text',
-          content: Buffer.from('x'),
-        });
+        await insertDocument(tx, newDocument('ann', 'a.txt'));
         throw new Error('stop');
       }),
     ).rejects.toThrow('stop');

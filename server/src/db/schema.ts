@@ -7,7 +7,7 @@ const statements = [
     filename text NOT NULL,
     file_type text NOT NULL CHECK (file_type IN ('pdf', 'text', 'csv', 'image')),
     size_bytes integer NOT NULL CHECK (size_bytes > 0),
-    status text NOT NULL CHECK (status IN ('uploaded', 'ready', 'failed')),
+    status text NOT NULL CHECK (status IN ('ready', 'failed')),
     error text,
     content bytea NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now()
@@ -23,6 +23,10 @@ const statements = [
     location jsonb NOT NULL,
     UNIQUE (document_id, position)
   )`,
+
+  // Added after the first version of these tables.
+  `ALTER TABLE documents ADD COLUMN IF NOT EXISTS warning text`,
+  `ALTER TABLE chunks ADD COLUMN IF NOT EXISTS context text`,
 
   `CREATE TABLE IF NOT EXISTS analyses (
     id uuid PRIMARY KEY,
@@ -52,7 +56,7 @@ const statements = [
 // Any fixed number works. It makes two servers starting at once take turns.
 const SCHEMA_LOCK = 48291301;
 
-/** Creates any missing tables. It does not change tables that already exist. */
+/** Creates anything that is missing. Safe to run every time the server starts. */
 export async function createSchema(db: Database): Promise<void> {
   await db.transaction(async (tx) => {
     await tx.query('SELECT pg_advisory_xact_lock($1)', [SCHEMA_LOCK]);
