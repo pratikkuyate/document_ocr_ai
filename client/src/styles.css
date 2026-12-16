@@ -334,6 +334,35 @@ textarea {
   border-color: var(--accent);
 }
 
+fieldset {
+  margin: 0 0 1.25rem;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+form .choice {
+  margin: 0.35rem 0 0;
+  font-weight: 400;
+}
+
+.choice input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0 0.6rem 0 0;
+  vertical-align: -0.15rem;
+  accent-color: var(--accent);
+}
+
+fieldset .message {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+}
+
 .submit-row {
   display: flex;
   flex-wrap: wrap;
@@ -464,6 +493,13 @@ tbody th {
   font-weight: 600;
   /* Never splits an ordinary word to save space. */
   overflow-wrap: break-word;
+}
+
+.ocr-note {
+  display: block;
+  color: var(--warn);
+  font-size: 0.8rem;
+  font-weight: 400;
 }
 
 .fact + .fact {

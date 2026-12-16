@@ -21,11 +21,16 @@ export const pdfExtractor: Extractor = {
       if (segments.length === 0) {
         throw new ExtractionError(
           'no_text',
-          'This PDF has no readable text. It may be a scan, and scanned PDFs are not supported.',
+          'This PDF has no readable text. It may be a scan. Upload its pages as PNG or JPEG instead.',
         );
       }
       const emptyPages = pages.flatMap((text, index) => (text.trim() === '' ? [index + 1] : []));
-      return { segments, context: null, warning: describeEmptyPages(emptyPages) };
+      return {
+        segments,
+        context: null,
+        warning: describeEmptyPages(emptyPages),
+        ocrConfidence: null,
+      };
     } finally {
       await pdf.loadingTask.destroy();
     }

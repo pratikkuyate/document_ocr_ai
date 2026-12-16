@@ -9,6 +9,7 @@ export function createDocument(id: string, overrides: Partial<Document> = {}): D
     status: 'ready',
     error: null,
     warning: null,
+    ocrConfidence: null,
     createdAt: '2026-01-01T00:00:00.000Z',
     ...overrides,
   };
@@ -33,6 +34,7 @@ export function createFact(documentId: string, value: string, overrides: Partial
 export function createAnalysis(overrides: Partial<Analysis> = {}): Analysis {
   const first = createFact('a', 'Acme Ltd');
   const second = createFact('b', 'Other Ltd', { verified: false });
+  const completed = { status: 'completed' as const, error: null, ocrConfidence: null, facts: [] };
   return {
     id: '3f0e8a52-7c0f-4f0e-9d3b-0d2f6a1b9c11',
     instruction: 'Compare the names',
@@ -41,9 +43,9 @@ export function createAnalysis(overrides: Partial<Analysis> = {}): Analysis {
     status: 'completed',
     error: null,
     documents: [
-      { documentId: 'a', filename: 'a.txt', status: 'completed', error: null, facts: [first] },
-      { documentId: 'b', filename: 'b.txt', status: 'completed', error: null, facts: [second] },
-      { documentId: 'c', filename: 'c.pdf', status: 'failed', error: 'It is damaged.', facts: [] },
+      { ...completed, documentId: 'a', filename: 'a.txt', facts: [first] },
+      { ...completed, documentId: 'b', filename: 'b.txt', facts: [second] },
+      { ...completed, documentId: 'c', filename: 'c.pdf', status: 'failed', error: 'It is damaged.' },
     ],
     comparison: [
       { field: 'company_name', label: 'Company name', agreement: 'different' },

@@ -47,6 +47,7 @@ async function storeFile(
         content,
         error: read.ok ? null : read.error,
         warning: read.ok ? read.extraction.warning : null,
+        ocrConfidence: read.ok ? read.extraction.ocrConfidence : null,
       });
       if (read.ok) await insertChunks(tx, chunkDocument(id, read.extraction));
       return saved;

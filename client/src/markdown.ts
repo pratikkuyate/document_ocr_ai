@@ -2,11 +2,13 @@ import { formatLocation, type Analysis, type Citation } from '@workbench/shared'
 import {
   AGREEMENT_LABELS,
   checkedDocuments,
+  describeOcr,
   describeRejected,
   factsFor,
   filenameOf,
   FINDING_SECTIONS,
   findingsOf,
+  ocrConfidenceOf,
   PROVIDER_LABELS,
 } from './results';
 
@@ -31,7 +33,9 @@ function escape(text: string): string {
 function source(analysis: Analysis, citation: Citation): string {
   const filename = escape(filenameOf(analysis, citation.documentId));
   const flag = citation.verified ? '' : ` ${UNVERIFIED}`;
-  return `${filename}, ${formatLocation(citation.location)}: "${escape(citation.quote)}"${flag}`;
+  const confidence = ocrConfidenceOf(analysis, citation.documentId);
+  const ocr = confidence === null ? '' : ` (${describeOcr(confidence)})`;
+  return `${filename}, ${formatLocation(citation.location)}: "${escape(citation.quote)}"${ocr}${flag}`;
 }
 
 export function toMarkdown(analysis: Analysis): string {

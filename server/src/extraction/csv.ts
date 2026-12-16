@@ -53,6 +53,11 @@ export const csvExtractor: Extractor = {
         location: { kind: 'csv' as const, rowStart: index + 1, rowEnd: index + 1 },
       }))
       .filter((segment) => segment.text.trim() !== '');
-    return { segments, context: segments[0]?.text ?? null, warning: null };
+    return {
+      segments,
+      context: segments[0]?.text ?? null,
+      warning: null,
+      ocrConfidence: null,
+    };
   },
 };

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { Analysis, Document, UploadResult } from '@workbench/shared';
+import type { Analysis, Document, ProviderName, UploadResult } from '@workbench/shared';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,6 +12,7 @@ interface FakeServer {
   uploads: Record<string, UploadResult>;
   analysis: () => Promise<Response>;
   saved: Analysis | null;
+  providers: ProviderName[];
   requests: { path: string; method: string; body: unknown }[];
 }
 
@@ -27,6 +28,7 @@ beforeEach(() => {
     uploads: {},
     analysis: async () => Response.json(createAnalysis(), { status: 201 }),
     saved: null,
+    providers: ['mock'],
     requests: [],
   };
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
@@ -34,7 +36,7 @@ beforeEach(() => {
     server.requests.push({ path, method, body: init?.body });
     if (path === '/api/documents' && method === 'GET') {
       const limits = { maxFileSizeBytes: 100, maxFilesPerUpload: 3, retentionHours: 24 };
-      return Response.json({ documents: server.documents, limits });
+      return Response.json({ documents: server.documents, limits, providers: server.providers });
     }
     if (path === '/api/documents' && init?.body instanceof FormData) {
       const file = init.body.get('files');
@@ -179,6 +181,31 @@ describe('analysing', () => {
     expect(analyseButton()).toHaveProperty('disabled', false);
   });
 
+  it('uses demo mode unless the user chooses Gemini, and then warns about privacy', async () => {
+    server.providers = ['mock', 'gemini'];
+    server.analysis = async () =>
+      Response.json(createAnalysis({ provider: 'gemini' }), { status: 201 });
+    const sent = () =>
+      server.requests
+        .filter(({ path }) => path === '/api/analyses')
+        .map(({ body }) => JSON.parse(String(body)).provider);
+    const user = await runAnalysis();
+    expect(sent()).toEqual(['mock']);
+    expect(screen.queryByText(/sent to Google/)).toBeNull();
+
+    await user.click(screen.getByRole('radio', { name: 'Google Gemini' }));
+    expect(screen.getByText(/sent to Google.*confidential/s)).toBeTruthy();
+    await user.click(analyseButton());
+    expect(sent()).toEqual(['mock', 'gemini']);
+    expect(await screen.findByText(/Made with Google Gemini/)).toBeTruthy();
+  });
+
+  it('offers no choice when the server only has demo mode', async () => {
+    render(<App />);
+    await screen.findByText(/No documents yet/);
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+
   it('shows progress, then labelled results with unverified facts flagged', async () => {
     let finish = () => {};
     const waiting = new Promise<void>((resolve) => (finish = resolve));
@@ -224,6 +251,26 @@ describe('analysing', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     await user.click(screen.getByRole('button', { name: /^Acme Ltd/ }));
     expect(screen.getByText('This quote was found in the document.')).toBeTruthy();
+  });
+
+  it('asks the user to check text read by OCR, wherever it is shown', async () => {
+    const analysis = createAnalysis();
+    const documents = analysis.documents.map((document) =>
+      document.documentId === 'a' ? { ...document, ocrConfidence: 91 } : document,
+    );
+    server.analysis = async () => Response.json({ ...analysis, documents }, { status: 201 });
+    const user = userEvent.setup();
+    server.documents = [createDocument('a', { fileType: 'image', ocrConfidence: 91 })];
+    render(<App />);
+    const label = /Read by OCR, please check \(91% confidence\)/;
+    expect(await screen.findAllByText(label)).toHaveLength(1);
+    await user.click(screen.getByRole('checkbox', { name: 'a.txt' }));
+    await user.type(screen.getByRole('textbox'), 'Compare the names');
+    await user.click(analyseButton());
+    expect(await screen.findByRole('columnheader', { name: label })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /^Acme Ltd/ }));
+    expect(within(screen.getByRole('dialog')).getByText(label)).toBeTruthy();
+    expect(screen.getByText('This quote was found in the recognised text.')).toBeTruthy();
   });
 
   it('copies the results as Markdown', async () => {

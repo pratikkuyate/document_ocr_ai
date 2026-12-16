@@ -8,6 +8,10 @@ function wholeNumber(min: number, max: number, defaultValue: number) {
   return z.coerce.number().int().min(min).max(max).default(defaultValue);
 }
 
+const modelName = z
+  .string()
+  .regex(/^[a-z0-9.-]+$/, 'Must be a model name such as gemini-3.5-flash-lite');
+
 const envSchema = z
   .object({
     PORT: wholeNumber(1, 65535, 3001),
@@ -19,8 +23,12 @@ const envSchema = z
     MAX_FILE_SIZE_MB: z.coerce.number().positive().max(100).default(4),
     MAX_FILES_PER_UPLOAD: wholeNumber(1, 100, 10),
     MAX_PDF_PAGES: wholeNumber(1, 1000, 50),
+    MAX_IMAGE_MEGAPIXELS: wholeNumber(1, 200, 40),
     MAX_DOCUMENT_CHARACTERS: wholeNumber(1000, 10_000_000, 300_000),
     RETENTION_HOURS: wholeNumber(1, 24 * 365, 24),
+    GEMINI_API_KEY: z.string().trim().optional(),
+    GEMINI_MODEL: modelName.default('gemini-3.5-flash-lite'),
+    GEMINI_FALLBACK_MODEL: modelName.default('gemini-3.1-flash-lite'),
     // Set to "1" by Vercel itself.
     VERCEL: z.string().optional(),
   })
@@ -37,9 +45,12 @@ export interface Config {
   maxFileSizeBytes: number;
   maxFilesPerUpload: number;
   maxPdfPages: number;
+  maxImageMegapixels: number;
   /** Limits how much work one document can cause. A longer one is refused, never cut. */
   maxDocumentCharacters: number;
   retentionHours: number;
+  /** Missing when there is no key. Then only the mock can be used. */
+  gemini: { apiKey: string; models: string[] } | undefined;
   /** Secure cookies only work over HTTPS, so they are off for local use. */
   secureCookies: boolean;
 }
@@ -59,8 +70,15 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     maxFileSizeBytes: Math.floor(values.MAX_FILE_SIZE_MB * 1024 * 1024),
     maxFilesPerUpload: values.MAX_FILES_PER_UPLOAD,
     maxPdfPages: values.MAX_PDF_PAGES,
+    maxImageMegapixels: values.MAX_IMAGE_MEGAPIXELS,
     maxDocumentCharacters: values.MAX_DOCUMENT_CHARACTERS,
     retentionHours: values.RETENTION_HOURS,
+    gemini: values.GEMINI_API_KEY
+      ? {
+          apiKey: values.GEMINI_API_KEY,
+          models: [...new Set([values.GEMINI_MODEL, values.GEMINI_FALLBACK_MODEL])],
+        }
+      : undefined,
     secureCookies: values.VERCEL === '1',
   };
 }

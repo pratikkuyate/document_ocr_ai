@@ -1,11 +1,13 @@
+import { readFile as readFromDisk } from 'node:fs/promises';
 import type { FileType } from '@workbench/shared';
+import sharp from 'sharp';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../config';
 import { createPdf } from '../test/pdf';
 import { readFile } from './read';
 import type { Extraction } from './types';
 
-const config = { ...loadConfig({}), maxPdfPages: 3, maxDocumentCharacters: 1000 };
+const config = { ...loadConfig({}), maxPdfPages: 3, maxImageMegapixels: 1, maxDocumentCharacters: 1000 };
 
 async function read(fileType: FileType, content: Buffer | string): Promise<Extraction> {
   const result = await readFile(fileType, Buffer.from(content), config);
@@ -31,6 +33,7 @@ describe('PDF', () => {
       ],
       context: null,
       warning: 'Page 2 has no readable text and is not included. It may be blank or a scan.',
+      ocrConfidence: null,
     });
   });
 
@@ -96,15 +99,53 @@ describe('CSV', () => {
   });
 });
 
+// Real text recognition, so these are slower than the other tests.
+describe('image', { timeout: 60_000 }, () => {
+  const blank = (width: number, height: number) =>
+    sharp({ create: { width, height, channels: 3, background: 'white' } });
+  const bill = () => readFromDisk(new URL('../../../samples/utility-bill.png', import.meta.url));
+
+  it('is read by OCR with a confidence score, as one location', async () => {
+    const { segments, ocrConfidence } = await read('image', await bill());
+    expect(segments).toHaveLength(1);
+    expect(segments[0]?.location).toEqual({ kind: 'image' });
+    expect(segments[0]?.text).toContain('Company name: Bluefern Harbour Trading Ltd');
+    expect(segments[0]?.text).toContain('Registered address: 14 Quayside Road, Port Ellery, PE4 2QT');
+    expect(ocrConfidence).toBeGreaterThan(80);
+    expect(ocrConfidence).toBeLessThanOrEqual(100);
+  });
+
+  it('is turned upright when a JPEG photo says it was taken sideways', async () => {
+    // Orientation 6 means: turn 90 degrees clockwise to view.
+    const sideways = await sharp(await bill())
+      .rotate(270)
+      .withMetadata({ orientation: 6 })
+      .jpeg()
+      .toBuffer();
+    expect((await read('image', sideways)).segments[0]?.text).toContain('Account number: UB-20931');
+  });
+
+  it('gives a clear error when it is blank, damaged or too large', async () => {
+    expect(await readError('image', await blank(200, 100).png().toBuffer())).toBe(
+      'No readable text was found in this image.',
+    );
+    const whole = await bill();
+    for (const damaged of [whole.subarray(0, 8), whole.subarray(0, whole.length / 2)]) {
+      expect(await readError('image', damaged)).toBe(
+        'This image is damaged and could not be opened.',
+      );
+    }
+    expect(await readError('image', await blank(1001, 1000).png().toBuffer())).toMatch(
+      /more than 1 megapixels/,
+    );
+  });
+});
+
 describe('any file', () => {
   it('is refused when it has too much text, never cut short', async () => {
     expect(await readError('text', 'a'.repeat(1001))).toBe(
       'This file has 1,001 characters of text. The limit is 1,000.',
     );
     expect((await read('text', 'a'.repeat(1000))).segments[0]?.text).toHaveLength(1000);
-  });
-
-  it('gives an error when no extractor exists for its type', async () => {
-    expect(await readError('image', 'x')).toMatch(/cannot be read yet/);
   });
 });

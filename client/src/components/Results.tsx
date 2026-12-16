@@ -6,6 +6,7 @@ import {
   filenameOf,
   FINDING_SECTIONS,
   findingsOf,
+  ocrConfidenceOf,
   PROVIDER_LABELS,
   type Source,
 } from '../results';
@@ -127,9 +128,10 @@ function FindingItem({ analysis, finding, onShowSource }: FindingItemProps) {
         <ul className="citations" aria-label="Sources">
           {finding.citations.map((citation, index) => {
             const filename = filenameOf(analysis, citation.documentId);
+            const ocrConfidence = ocrConfidenceOf(analysis, citation.documentId);
             return (
               <li key={index}>
-                <button type="button" onClick={() => onShowSource({ filename, citation })}>
+                <button type="button" onClick={() => onShowSource({ filename, ocrConfidence, citation })}>
                   {filename}, {formatLocation(citation.location)}
                 </button>
                 {!citation.verified && <span className="tag bad">Unverified</span>}

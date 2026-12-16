@@ -1,6 +1,6 @@
 import type { FileType } from '@workbench/shared';
 import type { Config } from '../config';
-import { extractorFor } from './registry';
+import { extractors } from './registry';
 import { ExtractionError, type Extraction } from './types';
 
 export type ReadResult = { ok: true; extraction: Extraction } | { ok: false; error: string };
@@ -12,7 +12,7 @@ export async function readFile(
   config: Config,
 ): Promise<ReadResult> {
   try {
-    const extraction = await extractorFor(fileType).extract(content, config);
+    const extraction = await extractors[fileType].extract(content, config);
     checkLength(extraction, config.maxDocumentCharacters);
     return { ok: true, extraction };
   } catch (error) {

@@ -9,6 +9,7 @@ invented, and the mistakes are deliberate.
 | `trade-licence.txt` | Trade licence |
 | `revenue-2024.csv` | Monthly revenue with an annual total on the last row |
 | `corrupt.pdf` | Starts like a PDF but cannot be opened |
+| `utility-bill.png` | Picture of a utility bill, read with OCR |
 
 The findings below are for the first three files analysed together.
 
@@ -46,6 +47,19 @@ These values match. Two of them are written differently on purpose.
 | `licence_number` | TL-482913 (page 1) | TL-482913 (line 4) |
 | `licence_issue_date` | 12 March 2024 (page 1) | 2024-03-12 (line 5) |
 | `share_capital` | 1,000,000 (page 2) | 1000000 (line 11) |
+
+## Image
+
+`utility-bill.png` has these values. The whole image is one location.
+
+| Field | Utility bill |
+| --- | --- |
+| `company_name` | Bluefern Harbour Trading Ltd (image) |
+| `registered_address` | 14 Quayside Road, Port Ellery, PE4 2QT (image) |
+
+Both match the application form, so adding the image to the analysis adds no
+discrepancy and `licence_expiry_date` is still missing. The app must show that
+the text was read by OCR and needs checking, with a confidence score.
 
 ## Corrupt file
 

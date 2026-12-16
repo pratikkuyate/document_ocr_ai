@@ -16,7 +16,7 @@ const page = (number: number, text: string): Segment => ({
 });
 
 function chunk(segments: Segment[], maxCharacters: number, context: string | null = null) {
-  return chunkDocument('doc-1', { segments, context, warning: null }, maxCharacters);
+  return chunkDocument('doc-1', { segments, context, warning: null, ocrConfidence: null }, maxCharacters);
 }
 
 describe('chunkDocument', () => {

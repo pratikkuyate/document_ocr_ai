@@ -49,6 +49,14 @@ No other insights.
 `);
   });
 
+  it('says when a source was read by OCR', () => {
+    const analysis = createAnalysis();
+    const documents = analysis.documents.map((document) => ({ ...document, ocrConfidence: 91 }));
+    expect(toMarkdown({ ...analysis, documents })).toContain(
+      'a.txt, line 3: "Company name: Acme Ltd" (Read by OCR, please check (91% confidence))',
+    );
+  });
+
   it('does not let document text become links, images, HTML or table cells', () => {
     const hostile = '![x](http://evil.test/?q) <img src=x> a | b\n# Title www.evil.test';
     const base = createAnalysis();

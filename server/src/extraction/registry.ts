@@ -1,20 +1,14 @@
 import type { FileType } from '@workbench/shared';
 import { csvExtractor } from './csv';
+import { imageExtractor } from './image';
 import { pdfExtractor } from './pdf';
 import { textExtractor } from './text';
-import { ExtractionError, type Extractor } from './types';
+import type { Extractor } from './types';
 
 /** Supporting a new file type means adding its extractor here. */
-const extractors: Partial<Record<FileType, Extractor>> = {
+export const extractors: Readonly<Record<FileType, Extractor>> = {
   pdf: pdfExtractor,
   text: textExtractor,
   csv: csvExtractor,
+  image: imageExtractor,
 };
-
-export function extractorFor(fileType: FileType): Extractor {
-  const extractor = extractors[fileType];
-  if (!extractor) {
-    throw new ExtractionError('unsupported_type', 'This file type cannot be read yet.');
-  }
-  return extractor;
-}

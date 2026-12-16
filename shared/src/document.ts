@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { providerNameSchema } from './provider';
 
 export const fileTypeSchema = z.enum(['pdf', 'text', 'csv', 'image']);
 export type FileType = z.infer<typeof fileTypeSchema>;
@@ -58,6 +59,12 @@ export type Chunk = z.infer<typeof chunkSchema>;
 export const documentStatusSchema = z.enum(['ready', 'failed']);
 export type DocumentStatus = z.infer<typeof documentStatusSchema>;
 
+/**
+ * How sure the text recognition was, from 0 to 100, or null when the text did
+ * not come from an image. A high score does not mean there are no mistakes.
+ */
+export const ocrConfidenceSchema = z.number().min(0).max(100).nullable();
+
 export const documentSchema = z.object({
   id: z.string().min(1),
   /** The name the user gave the file. Only for display. */
@@ -68,6 +75,7 @@ export const documentSchema = z.object({
   error: z.string().nullable(),
   /** For example, pages without readable text that were left out. */
   warning: z.string().nullable(),
+  ocrConfidence: ocrConfidenceSchema,
   createdAt: z.iso.datetime(),
 });
 export type Document = z.infer<typeof documentSchema>;
@@ -82,6 +90,8 @@ export type Limits = z.infer<typeof limitsSchema>;
 export const documentListResponseSchema = z.object({
   documents: z.array(documentSchema),
   limits: limitsSchema,
+  /** The ones this server can use. */
+  providers: z.array(providerNameSchema),
 });
 export type DocumentListResponse = z.infer<typeof documentListResponseSchema>;
 

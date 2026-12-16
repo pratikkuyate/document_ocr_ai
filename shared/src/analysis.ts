@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { ocrConfidenceSchema } from './document';
 import { factSchema, fieldNameSchema } from './fact';
 import { findingSchema } from './finding';
+import { providerNameSchema } from './provider';
 
 export const MAX_INSTRUCTION_LENGTH = 2000;
 export const MAX_DOCUMENTS_PER_ANALYSIS = 10;
@@ -16,12 +18,9 @@ export const createAnalysisRequestSchema = z.object({
     .min(1, 'Select at least one document.')
     .max(MAX_DOCUMENTS_PER_ANALYSIS, `Select up to ${MAX_DOCUMENTS_PER_ANALYSIS} documents.`)
     .refine((ids) => new Set(ids).size === ids.length, 'Select each document only once.'),
+  provider: providerNameSchema.default('mock'),
 });
 export type CreateAnalysisRequest = z.infer<typeof createAnalysisRequestSchema>;
-
-/** Which AI produced a result. "mock" follows fixed rules and is not a real AI. */
-export const providerNameSchema = z.enum(['mock']);
-export type ProviderName = z.infer<typeof providerNameSchema>;
 
 /**
  * Worked out by the server from the facts, not by the AI.
@@ -46,6 +45,7 @@ export const analysedDocumentSchema = z.object({
   filename: z.string().min(1),
   status: outcomeSchema,
   error: z.string().nullable(),
+  ocrConfidence: ocrConfidenceSchema,
   facts: z.array(factSchema),
 });
 export type AnalysedDocument = z.infer<typeof analysedDocumentSchema>;

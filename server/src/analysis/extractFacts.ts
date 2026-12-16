@@ -22,12 +22,13 @@ export async function extractFacts(
 ): Promise<Fact[]> {
   const facts: Fact[] = [];
   for (const batch of toBatches(chunks, maxBatchCharacters)) {
+    // Short ids, because an AI makes mistakes when it has to copy long ones.
+    const byId = new Map(batch.map((chunk, index) => [`c${index + 1}`, chunk]));
     const input = {
       instruction,
       fileType,
-      chunks: batch.map(({ id, text, context }) => ({ id, text, context })),
+      chunks: Array.from(byId, ([id, { text, context }]) => ({ id, text, context })),
     };
-    const byId = new Map(batch.map((chunk) => [chunk.id, chunk]));
     const answer = await askForValid(
       (feedback) => provider.extractFacts(input, feedback),
       extractedFactsSchema(new Set(byId.keys())),

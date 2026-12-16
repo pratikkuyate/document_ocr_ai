@@ -1,4 +1,4 @@
-import { MAX_INSTRUCTION_LENGTH } from '@workbench/shared';
+import { MAX_INSTRUCTION_LENGTH, type ProviderName } from '@workbench/shared';
 import type { FormEvent } from 'react';
 
 const EXAMPLES = [
@@ -7,16 +7,25 @@ const EXAMPLES = [
   'Compare the annual revenue in these documents.',
 ];
 
+const CHOICES: Readonly<Record<ProviderName, string>> = {
+  mock: 'Demo mode: fixed rules, no real AI',
+  gemini: 'Google Gemini',
+};
+
 interface Props {
   instruction: string;
+  provider: ProviderName;
+  /** The ones this server can use. */
+  providers: ProviderName[];
   selectedCount: number;
   analysing: boolean;
   onChange: (instruction: string) => void;
+  onChooseProvider: (provider: ProviderName) => void;
   onSubmit: () => void;
 }
 
 export function InstructionPanel(props: Props) {
-  const { instruction, selectedCount, analysing } = props;
+  const { instruction, provider, providers, selectedCount, analysing } = props;
   const blocker =
     selectedCount === 0
       ? 'Select at least one document.'
@@ -53,6 +62,29 @@ export function InstructionPanel(props: Props) {
             </li>
           ))}
         </ul>
+        {providers.length > 1 && (
+          <fieldset>
+            <legend>Analyse with</legend>
+            {providers.map((name) => (
+              <label key={name} className="choice">
+                <input
+                  type="radio"
+                  name="provider"
+                  checked={provider === name}
+                  onChange={() => props.onChooseProvider(name)}
+                />
+                {CHOICES[name]}
+              </label>
+            ))}
+            {provider === 'gemini' && (
+              <p className="message warning">
+                The text of the selected documents will be sent to Google. On its free tier, Google
+                may use it to improve its products and people may review it. Do not use confidential
+                documents.
+              </p>
+            )}
+          </fieldset>
+        )}
         <div className="submit-row">
           <button
             type="submit"

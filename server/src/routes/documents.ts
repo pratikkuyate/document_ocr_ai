@@ -4,11 +4,12 @@ import type { Config } from '../config';
 import type { Database } from '../db/database';
 import { listDocuments } from '../db/documents';
 import { HttpError } from '../errors';
+import type { Providers } from '../llm/providers';
 import { receiveFiles } from '../upload/receive';
 import { storeFiles } from '../upload/store';
 import { identifyVisitor } from '../visitor';
 
-export function documentsRouter(db: Database, config: Config): Router {
+export function documentsRouter(db: Database, config: Config, providers: Providers): Router {
   const router = Router();
 
   router.get('/documents', async (req, res) => {
@@ -17,6 +18,7 @@ export function documentsRouter(db: Database, config: Config): Router {
     const body: DocumentListResponse = {
       documents: await listDocuments(db, ownerId, retentionHours),
       limits: { maxFileSizeBytes, maxFilesPerUpload, retentionHours },
+      providers: [...providers.keys()],
     };
     res.json(body);
   });

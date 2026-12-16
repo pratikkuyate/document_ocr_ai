@@ -44,12 +44,14 @@ export async function analyse(
   }
 
   const factsById = new Map<string, Fact>(facts.map((fact, index) => [`f${index + 1}`, fact]));
+  const shortIds = new Map(checked.map(({ documentId }, index) => [documentId, `d${index + 1}`]));
+  const shortId = (documentId: string) => shortIds.get(documentId) ?? documentId;
   const input = {
     instruction,
-    documents: checked.map(({ documentId, filename }) => ({ id: documentId, filename })),
+    documents: checked.map(({ documentId, filename }) => ({ id: shortId(documentId), filename })),
     facts: Array.from(factsById, ([id, { documentId, field, label, value }]) => ({
       id,
-      documentId,
+      documentId: shortId(documentId),
       field,
       label,
       value,
@@ -85,7 +87,11 @@ async function analyseDocument(
   instruction: string,
   { document, chunks }: DocumentToAnalyse,
 ): Promise<AnalysedDocument> {
-  const base = { documentId: document.id, filename: document.filename };
+  const base = {
+    documentId: document.id,
+    filename: document.filename,
+    ocrConfidence: document.ocrConfidence,
+  };
   if (document.status === 'failed') {
     const error = document.error ?? 'This file could not be read.';
     return { ...base, status: 'failed', error, facts: [] };

@@ -15,6 +15,6 @@ export const textExtractor: Extractor = {
         location: { kind: 'text' as const, lineStart: index + 1, lineEnd: index + 1 },
       }))
       .filter((segment) => segment.text.trim() !== '');
-    return { segments, context: null, warning: null };
+    return { segments, context: null, warning: null, ocrConfidence: null };
   },
 };

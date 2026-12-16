@@ -13,7 +13,7 @@ import { loadConfig } from '../config';
 import type { Database } from '../db/database';
 import { openPglite } from '../db/pglite';
 import { createSchema } from '../db/schema';
-import { mockProvider } from '../llm/mock';
+import { createProviders } from '../llm/providers';
 import { startApp, type RunningApp } from '../test/http';
 
 const INSTRUCTION = 'Compare these documents and list differences and missing information.';
@@ -25,7 +25,7 @@ let cookie: string;
 beforeAll(async () => {
   db = await openPglite();
   await createSchema(db);
-  app = await startApp(createApp(db, loadConfig({}), mockProvider));
+  app = await startApp(createApp(db, loadConfig({}), createProviders({ gemini: undefined })));
   cookie = await newVisitor();
 });
 afterAll(async () => {
@@ -155,6 +155,25 @@ describe('the sample documents give the findings in EXPECTED.md', () => {
     expect(analysis).toMatchObject({ provider: 'mock', rejectedFindings: 0, instruction: INSTRUCTION });
   });
 
+  it('gives the same findings with the image added, and keeps its OCR score', { timeout: 60_000 }, async () => {
+    const withImage = await analyseDocuments(await uploadSamples(...FILES, 'utility-bill.png'));
+    const bill = withImage.documents[3];
+    const cells = bill?.facts.map(({ field, value, location }) => [
+      field,
+      `${value} (${formatLocation(location)})`,
+    ]);
+    expect(cells).toEqual(expect.arrayContaining(readTable(expected, 'Image')));
+    expect(bill?.facts.every((fact) => fact.verified)).toBe(true);
+    expect(bill?.ocrConfidence).toBeGreaterThan(80);
+    expect(withImage.documents[0]?.ocrConfidence).toBeNull();
+
+    const fieldsOf = (kind: string, { findings }: Analysis) =>
+      findings.filter((finding) => finding.kind === kind).map(({ field }) => field);
+    for (const kind of ['discrepancy', 'missing']) {
+      expect(fieldsOf(kind, withImage)).toEqual(fieldsOf(kind, analysis));
+    }
+  });
+
   it('can be read again by the same visitor only', async () => {
     const url = `${app.url}/api/analyses/${analysis.id}`;
     const again = await fetch(url, { headers: { cookie } });
@@ -175,6 +194,17 @@ describe('analyses API', () => {
       ['insight', 'annual_revenue'],
     ]);
     expect(findings[0]?.summary).toBe('Annual revenue differs: "10" in a.txt; "12" in b.txt.');
+  });
+
+  it('refuses Gemini when the server has no key for it, instead of using the mock', async () => {
+    const [document] = await upload(['a.txt', Buffer.from('Company name: A')]);
+    const response = await post({
+      instruction: 'x',
+      documentIds: [document?.id],
+      provider: 'gemini',
+    });
+    expect(response.status).toBe(400);
+    expect(apiErrorSchema.parse(await response.json()).error.code).toBe('provider_unavailable');
   });
 
   it('refuses another visitor’s documents', async () => {

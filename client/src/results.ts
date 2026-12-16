@@ -3,6 +3,7 @@ import type { Analysis, Citation, Fact, Finding, FindingKind } from '@workbench/
 /** What the source window shows for a citation or a fact. */
 export interface Source {
   filename: string;
+  ocrConfidence: number | null;
   citation: Citation;
 }
 
@@ -10,6 +11,12 @@ export function filenameOf(analysis: Analysis, documentId: string): string {
   return (
     analysis.documents.find((document) => document.documentId === documentId)?.filename ??
     'Unknown document'
+  );
+}
+
+export function ocrConfidenceOf(analysis: Analysis, documentId: string): number | null {
+  return (
+    analysis.documents.find((document) => document.documentId === documentId)?.ocrConfidence ?? null
   );
 }
 
@@ -36,6 +43,10 @@ export function findingsOf(analysis: Analysis, kind: FindingKind): Finding[] {
   return analysis.findings.filter((finding) => finding.kind === kind);
 }
 
+export function describeOcr(confidence: number): string {
+  return `Read by OCR, please check (${confidence}% confidence)`;
+}
+
 export const AGREEMENT_LABELS = {
   match: 'Match',
   different: 'Different',
@@ -45,6 +56,7 @@ export const AGREEMENT_LABELS = {
 
 export const PROVIDER_LABELS = {
   mock: 'Demo mode: made with fixed rules, not a real AI',
+  gemini: 'Made with Google Gemini. AI can be wrong, so check the sources.',
 } as const;
 
 export function describeRejected(count: number): string | null {

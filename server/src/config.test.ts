@@ -11,8 +11,10 @@ describe('loadConfig', () => {
       maxFileSizeBytes: 4 * 1024 * 1024,
       maxFilesPerUpload: 10,
       maxPdfPages: 50,
+      maxImageMegapixels: 40,
       maxDocumentCharacters: 300_000,
       retentionHours: 24,
+      gemini: undefined,
       secureCookies: false,
     });
     expect(path.isAbsolute(config.dataDir)).toBe(true);
@@ -47,6 +49,15 @@ describe('loadConfig', () => {
     }
     expect(message).toContain('DATABASE_URL');
     expect(message).not.toContain('hunter2');
+  });
+
+  it('offers Gemini only when there is a key', () => {
+    expect(loadConfig({ GEMINI_API_KEY: 'key' }).gemini).toEqual({
+      apiKey: 'key',
+      models: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'],
+    });
+    expect(loadConfig({ GEMINI_MODEL: 'gemini-x' }).gemini).toBeUndefined();
+    expect(() => loadConfig({ GEMINI_MODEL: '../x' })).toThrow('GEMINI_MODEL');
   });
 
   it('requires a database server and uses secure cookies on Vercel', () => {

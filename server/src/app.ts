@@ -3,12 +3,12 @@ import { cleanupExpired } from './cleanup';
 import type { Config } from './config';
 import type { Database } from './db/database';
 import { errorHandler, notFoundHandler } from './errors';
-import type { LlmProvider } from './llm/provider';
+import type { Providers } from './llm/providers';
 import { analysesRouter } from './routes/analyses';
 import { documentsRouter } from './routes/documents';
 import { healthRouter } from './routes/health';
 
-export function createApp(db: Database, config: Config, provider: LlmProvider): Express {
+export function createApp(db: Database, config: Config, providers: Providers): Express {
   const app = express();
   app.disable('x-powered-by');
   app.use((_req, res, next) => {
@@ -20,8 +20,8 @@ export function createApp(db: Database, config: Config, provider: LlmProvider): 
   app.use(
     '/api',
     cleanupExpired(db, config),
-    documentsRouter(db, config),
-    analysesRouter(db, config, provider),
+    documentsRouter(db, config, providers),
+    analysesRouter(db, config, providers),
   );
   app.use(notFoundHandler);
   app.use(errorHandler);

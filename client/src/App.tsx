@@ -3,6 +3,7 @@ import {
   type Analysis,
   type Document,
   type Limits,
+  type ProviderName,
 } from '@workbench/shared';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -17,7 +18,10 @@ import { DocumentsPanel, type PendingUpload } from './components/DocumentsPanel'
 import { InstructionPanel } from './components/InstructionPanel';
 import { Results } from './components/Results';
 
-type Loading = { state: 'loading' } | { state: 'ready'; limits: Limits } | { state: 'error'; message: string };
+type Loading =
+  | { state: 'loading' }
+  | { state: 'ready'; limits: Limits; providers: ProviderName[] }
+  | { state: 'error'; message: string };
 
 /** The open analysis is kept in the address, so reloading the page shows it again. */
 function analysisInAddress(): string | null {
@@ -36,6 +40,7 @@ export function App() {
   const [uploading, setUploading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [instruction, setInstruction] = useState('');
+  const [provider, setProvider] = useState<ProviderName>('mock');
   const [analysing, setAnalysing] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
@@ -43,9 +48,9 @@ export function App() {
   const load = useCallback(async () => {
     setLoading({ state: 'loading' });
     try {
-      const { documents: found, limits } = await listDocuments();
+      const { documents: found, limits, providers } = await listDocuments();
       setDocuments(found);
-      setLoading({ state: 'ready', limits });
+      setLoading({ state: 'ready', limits, providers });
     } catch (error) {
       setLoading({ state: 'error', message: messageOf(error) });
       return;
@@ -125,7 +130,7 @@ export function App() {
     try {
       // In the order shown, so the table columns match the list.
       const documentIds = documents.map(({ id }) => id).filter((id) => selectedIds.has(id));
-      const created = await createAnalysis({ instruction, documentIds });
+      const created = await createAnalysis({ instruction, documentIds, provider });
       setAnalysis(created);
       setAnalysisInAddress(created.id);
     } catch (error) {
@@ -167,14 +172,22 @@ export function App() {
             />
             <InstructionPanel
               instruction={instruction}
+              provider={provider}
+              providers={loading.providers}
               selectedCount={selectedIds.size}
               analysing={analysing}
               onChange={setInstruction}
+              onChooseProvider={setProvider}
               onSubmit={() => void analyse()}
             />
           </div>
           <div role="status">
-            {analysing && <p className="panel busy">Reading the documents and comparing them…</p>}
+            {analysing && (
+              <p className="panel busy">
+                Reading the documents and comparing them…{' '}
+                {provider === 'gemini' && 'This can take a minute or two.'}
+              </p>
+            )}
           </div>
           {analysisError && (
             <p role="alert" className="message error">

@@ -24,6 +24,7 @@ const selected = (id: string, text: string, error: string | null = null): Docume
     status: error ? 'failed' : 'ready',
     error,
     warning: null,
+    ocrConfidence: null,
     createdAt: '2026-01-01T00:00:00.000Z',
   };
   return { document, chunks: error ? [] : [chunk(id, `${id}-chunk`, text)] };
@@ -97,7 +98,7 @@ describe('extractFacts', () => {
     const base = fakeProvider();
     const provider = fakeProvider({
       extractFacts: (input) => {
-        seen.push(input.chunks.map(({ id }) => id));
+        seen.push(input.chunks.map(({ id, text }) => `${id} ${text}`));
         return base.extractFacts(input);
       },
     });
@@ -105,7 +106,11 @@ describe('extractFacts', () => {
       chunk('doc', `c${i}`, text, i + 1),
     );
     const facts = await extractFacts(provider, 'x', 'pdf', chunks, 18);
-    expect(seen).toEqual([['c0', 'c1'], ['c2', 'c3'], ['c4']]);
+    expect(seen).toEqual([
+      ['c1 Acme Ltd', 'c2 ACME LTD'],
+      ['c1 Other Ltd', 'c2 Acme Ltd'],
+      ['c1 Last Ltd'],
+    ]);
     // The repeated name is kept once. Different values are all kept.
     expect(facts.map(({ value, location }) => [value, location])).toEqual([
       ['Acme Ltd', { kind: 'pdf', page: 1 }],
@@ -162,9 +167,9 @@ describe('analyse', () => {
       selected('a', 'Acme|private text'),
       selected('b', 'Other|private text'),
     ]);
-    expect(extractInputs.map(({ chunks }) => chunks.map(({ id }) => id))).toEqual([
-      ['a-chunk'],
-      ['b-chunk'],
+    expect(extractInputs.map(({ chunks }) => chunks.map(({ text }) => text))).toEqual([
+      ['Acme|private text'],
+      ['Other|private text'],
     ]);
     expect(compareInputs).toHaveLength(1);
     expect(JSON.stringify(compareInputs)).not.toContain('private text');
@@ -176,16 +181,16 @@ describe('analyse', () => {
     const base = fakeProvider();
     const provider = fakeProvider({
       extractFacts: (input) => {
-        const id = input.chunks[0]?.id;
-        if (id === 'bad-chunk') return Promise.reject(new LlmError('The AI is busy.'));
-        if (id === 'crash-chunk') return Promise.reject(new Error('secret text'));
+        const text = input.chunks[0]?.text;
+        if (text === 'bad') return Promise.reject(new LlmError('The AI is busy.'));
+        if (text === 'crash') return Promise.reject(new Error('secret text'));
         return base.extractFacts(input);
       },
     });
     const result = await analyse(provider, 'x', [
       selected('a', 'Acme'),
-      selected('bad', 'x'),
-      selected('crash', 'x'),
+      selected('bad', 'bad'),
+      selected('crash', 'crash'),
       selected('corrupt', '', 'This PDF is damaged.'),
       selected('b', 'Other'),
     ]);

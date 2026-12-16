@@ -26,6 +26,7 @@ const statements = [
 
   // Added after the first version of these tables.
   `ALTER TABLE documents ADD COLUMN IF NOT EXISTS warning text`,
+  `ALTER TABLE documents ADD COLUMN IF NOT EXISTS ocr_confidence integer`,
   `ALTER TABLE chunks ADD COLUMN IF NOT EXISTS context text`,
 
   `CREATE TABLE IF NOT EXISTS analyses (

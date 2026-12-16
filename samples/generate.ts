@@ -1,10 +1,11 @@
 /**
- * Creates the two PDF samples. Run with: npm run samples
+ * Creates the PDF and image samples. Run with: npm run samples
  * The text and CSV samples are plain files and are edited by hand.
  */
 import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import PDFDocument from 'pdfkit';
+import sharp from 'sharp';
 
 type Section = { heading: string; lines: [label: string, value: string][] };
 
@@ -80,9 +81,29 @@ function createCorruptPdf(): Buffer {
   return Buffer.from('%PDF-1.7\nThis file is damaged on purpose. It has no pages.\n', 'utf8');
 }
 
+const billLines = [
+  'Company name: Bluefern Harbour Trading Ltd',
+  'Registered address: 14 Quayside Road, Port Ellery, PE4 2QT',
+  'Account number: UB-20931',
+  'Bill date: 5 April 2024',
+  'Amount due (USD): 1,284.50',
+];
+
+/** A picture of a bill. Its text can only be read with OCR. */
+function createUtilityBill(): Promise<Buffer> {
+  const lines = billLines.map((line, index) => `<text x="60" y="${190 + index * 56}">${line}</text>`);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" font-family="Arial" font-size="26">
+    <rect width="100%" height="100%" fill="white"/>
+    <text x="60" y="90" font-size="40" font-weight="bold">Ellery Water Utility Bill</text>
+    ${lines.join('\n    ')}
+  </svg>`;
+  return sharp(Buffer.from(svg)).grayscale().png({ compressionLevel: 9 }).toBuffer();
+}
+
 function samplePath(name: string): string {
   return fileURLToPath(new URL(name, import.meta.url));
 }
 
 await writeFile(samplePath('application-form.pdf'), await createApplicationForm());
 await writeFile(samplePath('corrupt.pdf'), createCorruptPdf());
+await writeFile(samplePath('utility-bill.png'), await createUtilityBill());

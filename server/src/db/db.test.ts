@@ -75,6 +75,7 @@ describe.each([
     content: Buffer.from('hello'),
     error: null,
     warning: null,
+    ocrConfidence: 87,
   });
   const add = (ownerId: string, filename: string) => insertDocument(db, newDocument(ownerId, filename));
 
@@ -189,6 +190,7 @@ describe.each([
           filename,
           status: 'completed',
           error: null,
+          ocrConfidence: 87,
           facts: [{ ...citation, field: 'person', label: 'Name', value: 'Zoë', category: 'x' }],
         },
       ],

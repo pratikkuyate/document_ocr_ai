@@ -12,7 +12,7 @@ import { listChunks } from '../db/chunks';
 import type { Database } from '../db/database';
 import { openPglite } from '../db/pglite';
 import { createSchema } from '../db/schema';
-import { mockProvider } from '../llm/mock';
+import { createProviders } from '../llm/providers';
 import { startApp, type RunningApp } from '../test/http';
 
 const config = { ...loadConfig({}), maxFileSizeBytes: 64 * 1024, maxFilesPerUpload: 4 };
@@ -23,7 +23,7 @@ let app: RunningApp;
 beforeAll(async () => {
   db = await openPglite();
   await createSchema(db);
-  app = await startApp(createApp(db, config, mockProvider));
+  app = await startApp(createApp(db, config, createProviders(config)));
 });
 afterAll(async () => {
   await app.close();
@@ -69,6 +69,30 @@ async function errorCode(response: Response): Promise<string> {
 }
 
 describe('POST /api/documents', () => {
+  it('reads an image with OCR, and refuses a file that only claims to be one', { timeout: 60_000 }, async () => {
+    const bill = await sample('utility-bill.png');
+    const { cookie } = await newVisitor();
+    const results = await upload(
+      [
+        ['bill.PNG', bill],
+        ['bill.jpg', bill],
+        ['fake.png', 'not an image'],
+      ],
+      cookie,
+    );
+    expect(results).toMatchObject([
+      { outcome: 'stored', document: { fileType: 'image', status: 'ready' } },
+      { outcome: 'rejected', error: { code: 'content_mismatch' } },
+      { outcome: 'rejected', error: { code: 'content_mismatch' } },
+    ]);
+    const [stored] = results;
+    if (stored?.outcome !== 'stored') throw new Error('not stored');
+    expect(stored.document.ocrConfidence).toBeGreaterThan(80);
+    expect((await listChunks(db, stored.document.id)).map((chunk) => chunk.location)).toEqual([
+      { kind: 'image' },
+    ]);
+  });
+
   it('stores the sample files', async () => {
     const results = await upload([
       ['application-form.pdf', await sample('application-form.pdf')],

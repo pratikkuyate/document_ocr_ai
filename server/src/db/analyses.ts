@@ -67,9 +67,14 @@ const documentRowSchema = z
     filename: z.string(),
     status: outcomeSchema,
     error: z.string().nullable(),
+    ocr_confidence: z.number().nullable(),
     facts: z.array(factSchema),
   })
-  .transform(({ document_id, ...row }) => ({ documentId: document_id, ...row }));
+  .transform(({ document_id, ocr_confidence, ...row }) => ({
+    documentId: document_id,
+    ocrConfidence: ocr_confidence,
+    ...row,
+  }));
 
 /** Undefined if it does not exist, belongs to someone else, or used an expired document. */
 export async function findAnalysis(
@@ -92,7 +97,7 @@ export async function findAnalysis(
   );
   if (!found) return undefined;
   const rows = await db.query(
-    `SELECT used.document_id, documents.filename, used.status, used.error, used.facts
+    `SELECT used.document_id, documents.filename, documents.ocr_confidence, used.status, used.error, used.facts
      FROM analysis_documents used
      JOIN documents ON documents.id = used.document_id
      WHERE used.analysis_id = $1 ORDER BY used.position`,

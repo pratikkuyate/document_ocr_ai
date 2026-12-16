@@ -13,10 +13,13 @@ export interface Extraction {
   context: string | null;
   /** Something the user should know although the file could be read. */
   warning: string | null;
+  /** 0 to 100 when the text was read from an image, otherwise null. */
+  ocrConfidence: number | null;
 }
 
 export interface ExtractionLimits {
   maxPdfPages: number;
+  maxImageMegapixels: number;
 }
 
 export interface Extractor {
@@ -29,7 +32,8 @@ export type ExtractionErrorCode =
   | 'too_many_pages'
   | 'too_much_text'
   | 'no_text'
-  | 'unsupported_type';
+  | 'image_too_large'
+  | 'timeout';
 
 /** A file that cannot be read. The message is safe to show to users. */
 export class ExtractionError extends Error {

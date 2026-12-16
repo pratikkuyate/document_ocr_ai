@@ -1,5 +1,11 @@
 import { formatLocation, type Analysis } from '@workbench/shared';
-import { AGREEMENT_LABELS, checkedDocuments, factsFor, type Source } from '../results';
+import {
+  AGREEMENT_LABELS,
+  checkedDocuments,
+  describeOcr,
+  factsFor,
+  type Source,
+} from '../results';
 
 interface Props {
   analysis: Analysis;
@@ -16,9 +22,12 @@ export function ComparisonTable({ analysis, onShowSource }: Props) {
           <tr>
             <th scope="col">Field</th>
             <th scope="col">Result</th>
-            {documents.map(({ documentId, filename }) => (
+            {documents.map(({ documentId, filename, ocrConfidence }) => (
               <th key={documentId} scope="col">
                 {filename}
+                {ocrConfidence !== null && (
+                  <span className="ocr-note">{describeOcr(ocrConfidence)}</span>
+                )}
               </th>
             ))}
           </tr>
@@ -30,7 +39,7 @@ export function ComparisonTable({ analysis, onShowSource }: Props) {
               <td>
                 <span className={`tag ${agreement}`}>{AGREEMENT_LABELS[agreement]}</span>
               </td>
-              {documents.map(({ documentId, filename }) => {
+              {documents.map(({ documentId, filename, ocrConfidence }) => {
                 const facts = factsFor(analysis, documentId, field);
                 return (
                   <td key={documentId}>
@@ -40,7 +49,7 @@ export function ComparisonTable({ analysis, onShowSource }: Props) {
                         <button
                           type="button"
                           className="value"
-                          onClick={() => onShowSource({ filename, citation: fact })}
+                          onClick={() => onShowSource({ filename, ocrConfidence, citation: fact })}
                         >
                           {fact.value}
                           <span className="location">{formatLocation(fact.location)}</span>

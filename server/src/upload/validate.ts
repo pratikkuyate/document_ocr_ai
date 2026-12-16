@@ -5,7 +5,12 @@ const TYPE_BY_EXTENSION = new Map<string, FileType>([
   ['pdf', 'pdf'],
   ['txt', 'text'],
   ['csv', 'csv'],
+  ['png', 'image'],
+  ['jpg', 'image'],
+  ['jpeg', 'image'],
 ]);
+
+const IMAGE_SIGNATURES = { png: '\x89PNG\r\n\x1a\n', jpeg: '\xff\xd8\xff' };
 
 export type RejectionCode =
   | 'unsupported_type'
@@ -30,7 +35,7 @@ export function validateFile(file: ReceivedFile, maxFileSizeBytes: number): Vali
   const extension = extensionOf(file.filename);
   const fileType = TYPE_BY_EXTENSION.get(extension);
   if (!fileType) {
-    return reject('unsupported_type', 'This file type is not supported. Use PDF, TXT or CSV.');
+    return reject('unsupported_type', 'This file type is not supported. Use PDF, TXT, CSV, PNG or JPEG.');
   }
   if (file.size === 0) return reject('empty_file', 'This file is empty.');
   if (file.size > maxFileSizeBytes) {
@@ -42,6 +47,15 @@ export function validateFile(file: ReceivedFile, maxFileSizeBytes: number): Vali
     return startsWith(file.content, '%PDF-')
       ? { ok: true, fileType }
       : reject('content_mismatch', 'This file is named .pdf, but its content is not a PDF.');
+  }
+  if (fileType === 'image') {
+    const expected = extension === 'png' ? 'png' : 'jpeg';
+    return startsWith(file.content, IMAGE_SIGNATURES[expected])
+      ? { ok: true, fileType }
+      : reject(
+          'content_mismatch',
+          `This file is named .${extension}, but its content is not a ${expected.toUpperCase()} image.`,
+        );
   }
   return validateText(file.content, extension, fileType);
 }

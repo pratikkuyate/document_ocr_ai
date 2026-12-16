@@ -1,6 +1,6 @@
 import { formatLocation } from '@workbench/shared';
 import { useEffect, useRef } from 'react';
-import type { Source } from '../results';
+import { describeOcr, type Source } from '../results';
 
 interface Props {
   source: Source;
@@ -15,7 +15,7 @@ export function SourceDialog({ source, onClose }: Props) {
     if (element && !element.open) element.showModal();
   }, []);
 
-  const { filename, citation } = source;
+  const { filename, ocrConfidence, citation } = source;
   return (
     <dialog
       ref={dialog}
@@ -38,8 +38,14 @@ export function SourceDialog({ source, onClose }: Props) {
             <blockquote>{citation.quote}</blockquote>
           </dd>
         </dl>
+        {ocrConfidence !== null && (
+          <p className="message warning">
+            {describeOcr(ocrConfidence)}. The quote is compared with the recognised text, not with
+            the image itself.
+          </p>
+        )}
         {citation.verified ? (
-          <p className="message good">This quote was found in the document.</p>
+          <p className="message good">This quote was found in the {ocrConfidence === null ? 'document' : 'recognised text'}.</p>
         ) : (
           <p className="message error">
             Unverified: this quote or its value could not be found in the document. Please check the

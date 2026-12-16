@@ -1,5 +1,6 @@
 import type { Document, Limits } from '@workbench/shared';
 import { useId, type ChangeEvent } from 'react';
+import { describeOcr } from '../results';
 
 /** A file that is being sent, or that the server refused. */
 export interface PendingUpload {
@@ -40,7 +41,7 @@ export function DocumentsPanel(props: Props) {
           id={inputId}
           type="file"
           multiple
-          accept=".pdf,.txt,.csv"
+          accept=".pdf,.txt,.csv,.png,.jpg,.jpeg"
           disabled={uploading}
           onChange={handleChange}
           aria-describedby={`${inputId}-hint`}
@@ -49,8 +50,8 @@ export function DocumentsPanel(props: Props) {
           {uploading ? 'Uploading…' : 'Add files'}
         </label>
         <p id={`${inputId}-hint`} className="hint">
-          PDF, TXT or CSV, up to {megabytes} MB each and {limits.maxFilesPerUpload} at a time. Files
-          are deleted after {limits.retentionHours} hours.
+          PDF, TXT, CSV, PNG or JPEG, up to {megabytes} MB each and {limits.maxFilesPerUpload} at a
+          time. Files are deleted after {limits.retentionHours} hours.
         </p>
       </div>
       {notice && (
@@ -106,7 +107,8 @@ interface ItemProps {
 
 function DocumentItem({ document, selected, onToggle }: ItemProps) {
   const ready = document.status === 'ready';
-  const detail = document.error ?? document.warning;
+  const ocr = document.ocrConfidence === null ? null : describeOcr(document.ocrConfidence);
+  const detail = document.error ?? ([ocr, document.warning].filter(Boolean).join('. ') || null);
   const detailId = `detail-${document.id}`;
   return (
     <li className={ready ? undefined : 'failed'}>
