@@ -16,8 +16,8 @@ The app runs locally. It has not been deployed yet.
 
 ## Setup
 
-You need Node.js 22.12 or newer. It was developed and tested with Node.js 24 on
-Windows 11.
+You need Node.js 24. [setup.md](setup.md) explains each step for a new computer,
+with the optional settings and solutions to common problems.
 
 ```sh
 npm ci
