@@ -1,12 +1,15 @@
 import type { Chunk, Fact, FileType } from '@workbench/shared';
 import { askForValid } from '../llm/ask';
 import { extractedFactsSchema, type ExtractedFact } from '../llm/output';
-import type { LlmProvider } from '../llm/provider';
+import { LlmError, type LlmProvider } from '../llm/provider';
 import { checkQuote } from './quotes';
-import { valuesMatch } from './values';
+import { matchKey, valuesMatch } from './values';
 
 /** About 10,000 tokens: few requests for long documents, but still easy to read closely. */
 export const MAX_BATCH_CHARACTERS = 40_000;
+
+/** More than this cannot be compared usefully, and would keep the server busy for long. */
+export const MAX_FACTS_PER_DOCUMENT = 1000;
 
 /**
  * Reads the facts from one document. Every chunk is sent, in as many batches as
@@ -20,7 +23,7 @@ export async function extractFacts(
   chunks: Chunk[],
   maxBatchCharacters = MAX_BATCH_CHARACTERS,
 ): Promise<Fact[]> {
-  const facts: Fact[] = [];
+  const facts = new FactList();
   for (const batch of toBatches(chunks, maxBatchCharacters)) {
     // Short ids, because an AI makes mistakes when it has to copy long ones.
     const byId = new Map(batch.map((chunk, index) => [`c${index + 1}`, chunk]));
@@ -35,10 +38,10 @@ export async function extractFacts(
     );
     for (const extracted of answer.facts) {
       const chunk = byId.get(extracted.chunkId);
-      if (chunk) addFact(facts, toFact(extracted, chunk));
+      if (chunk) facts.add(toFact(extracted, chunk));
     }
   }
-  return facts;
+  return facts.all;
 }
 
 export function toBatches(chunks: Chunk[], maxCharacters: number): Chunk[][] {
@@ -74,11 +77,27 @@ function toFact(extracted: ExtractedFact, chunk: Chunk): Fact {
 }
 
 /** Keeps one copy of a repeated fact, preferring a verified one. Different values all stay. */
-function addFact(facts: Fact[], fact: Fact): void {
-  const index = facts.findIndex(
-    (other) => other.field === fact.field && valuesMatch(other.value, fact.value),
-  );
-  const existing = facts[index];
-  if (!existing) facts.push(fact);
-  else if (!existing.verified && fact.verified) facts[index] = fact;
+class FactList {
+  readonly all: Fact[] = [];
+  /** Positions in the list, by field and value. Comparing every pair would be too slow. */
+  private readonly positions = new Map<string, number[]>();
+
+  add(fact: Fact): void {
+    const key = `${fact.field} ${matchKey(fact.value)}`;
+    const candidates = this.positions.get(key) ?? [];
+    for (const position of candidates) {
+      const existing = this.all[position];
+      if (!existing || !valuesMatch(existing.value, fact.value)) continue;
+      if (!existing.verified && fact.verified) this.all[position] = fact;
+      return;
+    }
+    if (this.all.length >= MAX_FACTS_PER_DOCUMENT) {
+      // Refused instead of cut short, because leaving facts out would be misleading.
+      throw new LlmError(
+        `This document has more than ${MAX_FACTS_PER_DOCUMENT.toLocaleString('en-GB')} separate facts, which is too many to compare.`,
+      );
+    }
+    this.positions.set(key, [...candidates, this.all.length]);
+    this.all.push(fact);
+  }
 }

@@ -49,6 +49,16 @@ No other insights.
 `);
   });
 
+  it('says when a document was only partly read', () => {
+    const analysis = createAnalysis();
+    const [first, ...others] = analysis.documents;
+    if (!first) throw new Error('no document');
+    const documents = [{ ...first, warning: 'Page 2 has no text.' }, ...others];
+    expect(toMarkdown({ ...analysis, documents })).toContain(
+      '## Documents that were only partly read\n\n- a.txt: Page 2 has no text.\n',
+    );
+  });
+
   it('says when a source was read by OCR', () => {
     const analysis = createAnalysis();
     const documents = analysis.documents.map((document) => ({ ...document, ocrConfidence: 91 }));

@@ -67,6 +67,7 @@ const documentRowSchema = z
     filename: z.string(),
     status: outcomeSchema,
     error: z.string().nullable(),
+    warning: z.string().nullable(),
     ocr_confidence: z.number().nullable(),
     facts: z.array(factSchema),
   })
@@ -97,7 +98,8 @@ export async function findAnalysis(
   );
   if (!found) return undefined;
   const rows = await db.query(
-    `SELECT used.document_id, documents.filename, documents.ocr_confidence, used.status, used.error, used.facts
+    `SELECT used.document_id, documents.filename, documents.warning, documents.ocr_confidence,
+            used.status, used.error, used.facts
      FROM analysis_documents used
      JOIN documents ON documents.id = used.document_id
      WHERE used.analysis_id = $1 ORDER BY used.position`,

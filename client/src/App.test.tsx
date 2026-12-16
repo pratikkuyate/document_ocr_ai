@@ -194,7 +194,7 @@ describe('analysing', () => {
     expect(screen.queryByText(/sent to Google/)).toBeNull();
 
     await user.click(screen.getByRole('radio', { name: 'Google Gemini' }));
-    expect(screen.getByText(/sent to Google.*confidential/s)).toBeTruthy();
+    expect(screen.getByText(/text and names.*sent to Google.*confidential/s)).toBeTruthy();
     await user.click(analyseButton());
     expect(sent()).toEqual(['mock', 'gemini']);
     expect(await screen.findByText(/Made with Google Gemini/)).toBeTruthy();
@@ -253,10 +253,12 @@ describe('analysing', () => {
     expect(screen.getByText('This quote was found in the document.')).toBeTruthy();
   });
 
-  it('asks the user to check text read by OCR, wherever it is shown', async () => {
+  it('warns in the results about text read by OCR and pages that were not read', async () => {
     const analysis = createAnalysis();
     const documents = analysis.documents.map((document) =>
-      document.documentId === 'a' ? { ...document, ocrConfidence: 91 } : document,
+      document.documentId === 'a'
+        ? { ...document, ocrConfidence: 91, warning: 'Page 2 has no text.' }
+        : document,
     );
     server.analysis = async () => Response.json({ ...analysis, documents }, { status: 201 });
     const user = userEvent.setup();
@@ -268,6 +270,7 @@ describe('analysing', () => {
     await user.type(screen.getByRole('textbox'), 'Compare the names');
     await user.click(analyseButton());
     expect(await screen.findByRole('columnheader', { name: label })).toBeTruthy();
+    expect(screen.getByText(/Page 2 has no text/)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: /^Acme Ltd/ }));
     expect(within(screen.getByRole('dialog')).getByText(label)).toBeTruthy();
     expect(screen.getByText('This quote was found in the recognised text.')).toBeTruthy();

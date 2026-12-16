@@ -4,7 +4,7 @@ import type { CompareFactsInput, ExtractFactsInput, LlmProvider } from '../llm/p
 import { LlmError } from '../llm/provider';
 import { analyse, type DocumentToAnalyse } from './analyse';
 import { compareFacts } from './compare';
-import { extractFacts, toBatches } from './extractFacts';
+import { extractFacts, MAX_FACTS_PER_DOCUMENT, toBatches } from './extractFacts';
 import { buildFindings } from './findings';
 
 const chunk = (documentId: string, id: string, text: string, page = 1): Chunk => ({
@@ -117,6 +117,31 @@ describe('extractFacts', () => {
       ['Other Ltd', { kind: 'pdf', page: 3 }],
       ['Last Ltd', { kind: 'pdf', page: 5 }],
     ]);
+  });
+
+  it('refuses a document with too many facts, quickly and without cutting it short', async () => {
+    const provider = (count: number) =>
+      fakeProvider({
+        extractFacts: async () => ({
+          facts: Array.from({ length: count }, (_, i) => ({
+            field: 'reading',
+            label: 'Reading',
+            value: `${i + 1}`,
+            category: 'other',
+            chunkId: 'c1',
+            quote: `Reading: ${i + 1}`,
+          })),
+        }),
+      });
+    const chunks = [chunk('doc', 'c1', 'Reading: 1')];
+    const most = await extractFacts(provider(MAX_FACTS_PER_DOCUMENT), 'x', 'text', chunks);
+    expect(most).toHaveLength(MAX_FACTS_PER_DOCUMENT);
+
+    const start = performance.now();
+    await expect(extractFacts(provider(50_000), 'x', 'text', chunks)).rejects.toThrow(
+      'This document has more than 1,000 separate facts, which is too many to compare.',
+    );
+    expect(performance.now() - start).toBeLessThan(5000);
   });
 
   it('keeps a chunk that is larger than a batch', () => {

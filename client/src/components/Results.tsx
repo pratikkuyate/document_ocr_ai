@@ -7,6 +7,7 @@ import {
   FINDING_SECTIONS,
   findingsOf,
   ocrConfidenceOf,
+  partlyRead,
   PROVIDER_LABELS,
   type Source,
 } from '../results';
@@ -24,6 +25,7 @@ export function Results({ analysis }: Props) {
   useEffect(() => heading.current?.focus(), [analysis.id]);
 
   const failed = analysis.documents.filter((document) => document.status === 'failed');
+  const partial = partlyRead(analysis);
   const rejected = describeRejected(analysis.rejectedFindings);
 
   return (
@@ -55,6 +57,19 @@ export function Results({ analysis }: Props) {
             {failed.map(({ documentId, filename, error }) => (
               <li key={documentId}>
                 <strong>{filename}</strong>: {error}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {partial.length > 0 && (
+        <div className="message warning">
+          <p>Not all of these documents could be read, so information may be missing:</p>
+          <ul>
+            {partial.map(({ documentId, filename, warning }) => (
+              <li key={documentId}>
+                <strong>{filename}</strong>: {warning}
               </li>
             ))}
           </ul>

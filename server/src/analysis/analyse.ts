@@ -90,6 +90,7 @@ async function analyseDocument(
   const base = {
     documentId: document.id,
     filename: document.filename,
+    warning: document.warning,
     ocrConfidence: document.ocrConfidence,
   };
   if (document.status === 'failed') {

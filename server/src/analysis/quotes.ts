@@ -69,8 +69,17 @@ export interface QuoteCheck {
   location: ChunkLocation;
 }
 
+/** Many facts quote the same chunk, so its text is prepared only once. */
+const preparedChunks = new WeakMap<Chunk, Normalised>();
+
+function prepare(chunk: Chunk): Normalised {
+  const prepared = preparedChunks.get(chunk) ?? normalise(chunk.text);
+  preparedChunks.set(chunk, prepared);
+  return prepared;
+}
+
 export function checkQuote(chunk: Chunk, quote: string, value: string): QuoteCheck {
-  const source = normalise(chunk.text);
+  const source = prepare(chunk);
   const wanted = normalise(quote).text;
   const at = findWhole(source.text, wanted);
   if (at === -1) return { verified: false, location: chunk.location };

@@ -25,6 +25,11 @@ export function checkedDocuments(analysis: Analysis) {
   return analysis.documents.filter((document) => document.status === 'completed');
 }
 
+/** Documents that were analysed although some of their pages could not be read. */
+export function partlyRead(analysis: Analysis) {
+  return checkedDocuments(analysis).filter((document) => document.warning !== null);
+}
+
 export function factsFor(analysis: Analysis, documentId: string, field: string): Fact[] {
   return (
     analysis.documents

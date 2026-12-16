@@ -13,10 +13,11 @@ export function buildFindings(
   checkedDocumentIds: string[],
 ): { findings: Finding[]; rejected: number } {
   const findings: Finding[] = [];
+  const allFacts = [...factsById.values()];
   for (const { kind, field, summary, factIds } of suggestions) {
     const facts = [...new Set(factIds)].map((id) => factsById.get(id));
     if (!facts.every((fact) => fact !== undefined)) continue;
-    if (!isSupported(kind, field, facts, [...factsById.values()])) continue;
+    if (!isSupported(kind, field, facts, allFacts)) continue;
     findings.push({ kind, field, summary, citations: facts.map(toCitation), checkedDocumentIds });
   }
   return { findings, rejected: suggestions.length - findings.length };

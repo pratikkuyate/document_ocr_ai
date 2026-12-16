@@ -1,5 +1,7 @@
-import { fieldNameSchema, findingKindSchema } from '@workbench/shared';
+import { fieldNameSchema, findingKindSchema, toStorableText } from '@workbench/shared';
 import { z } from 'zod';
+
+const text = z.string().overwrite(toStorableText).trim().min(1);
 
 /**
  * What the AI may return for one batch. Anything else it adds, such as its own
@@ -10,13 +12,13 @@ export function extractedFactsSchema(chunkIds: ReadonlySet<string>) {
     facts: z.array(
       z.object({
         field: fieldNameSchema,
-        label: z.string().trim().min(1),
-        value: z.string().trim().min(1),
-        category: z.string().trim().min(1),
+        label: text,
+        value: text,
+        category: text,
         chunkId: z
           .string()
           .refine((id) => chunkIds.has(id), 'chunkId must be the id of one of the given chunks'),
-        quote: z.string().trim().min(1),
+        quote: text,
       }),
     ),
   });
@@ -24,12 +26,12 @@ export function extractedFactsSchema(chunkIds: ReadonlySet<string>) {
 export type ExtractedFact = z.infer<ReturnType<typeof extractedFactsSchema>>['facts'][number];
 
 export const comparisonOutputSchema = z.object({
-  summary: z.string().trim().min(1),
+  summary: text,
   findings: z.array(
     z.object({
       kind: findingKindSchema,
       field: fieldNameSchema.nullable(),
-      summary: z.string().trim().min(1),
+      summary: text,
       factIds: z.array(z.string()),
     }),
   ),

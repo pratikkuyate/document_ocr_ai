@@ -20,6 +20,22 @@ export function valuesMatch(first: string, second: string): boolean {
   return a.kind === 'text' && b.kind === 'text' && a.text === b.text;
 }
 
+/**
+ * The same for any two values that match, so it can be used to look them up.
+ * Values with the same key can still differ in currency: check with valuesMatch.
+ */
+export function matchKey(value: string): string {
+  const comparable = toComparable(value);
+  switch (comparable.kind) {
+    case 'date':
+      return `date ${comparable.date}`;
+    case 'number':
+      return `number ${comparable.amount}`;
+    case 'text':
+      return `text ${comparable.text}`;
+  }
+}
+
 /** The value as a number, or undefined when it is not a plain number or amount. */
 export function toNumber(value: string): number | undefined {
   const comparable = toComparable(value);

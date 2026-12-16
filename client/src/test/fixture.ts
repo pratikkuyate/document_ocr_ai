@@ -34,7 +34,7 @@ export function createFact(documentId: string, value: string, overrides: Partial
 export function createAnalysis(overrides: Partial<Analysis> = {}): Analysis {
   const first = createFact('a', 'Acme Ltd');
   const second = createFact('b', 'Other Ltd', { verified: false });
-  const completed = { status: 'completed' as const, error: null, ocrConfidence: null, facts: [] };
+  const completed = { status: 'completed' as const, error: null, warning: null, ocrConfidence: null, facts: [] };
   return {
     id: '3f0e8a52-7c0f-4f0e-9d3b-0d2f6a1b9c11',
     instruction: 'Compare the names',

@@ -74,7 +74,7 @@ describe.each([
     fileType: 'text',
     content: Buffer.from('hello'),
     error: null,
-    warning: null,
+    warning: 'Page 2 was not read.',
     ocrConfidence: 87,
   });
   const add = (ownerId: string, filename: string) => insertDocument(db, newDocument(ownerId, filename));
@@ -190,6 +190,7 @@ describe.each([
           filename,
           status: 'completed',
           error: null,
+          warning: 'Page 2 was not read.',
           ocrConfidence: 87,
           facts: [{ ...citation, field: 'person', label: 'Name', value: 'Zoë', category: 'x' }],
         },
@@ -215,10 +216,11 @@ describe.each([
 
   it('adds new columns to tables made by an earlier version', async () => {
     await db.query('ALTER TABLE documents DROP COLUMN warning');
+    await db.query('ALTER TABLE documents DROP COLUMN ocr_confidence');
     await db.query('ALTER TABLE chunks DROP COLUMN context');
     await db.query('ALTER TABLE analyses DROP COLUMN rejected_findings');
     await createSchema(db);
-    expect((await add('ann', 'a.txt')).warning).toBeNull();
+    expect(await add('ann', 'a.txt')).toMatchObject({ warning: 'Page 2 was not read.', ocrConfidence: 87 });
   });
 
   it('enforces foreign keys', async () => {

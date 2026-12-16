@@ -3,6 +3,7 @@ import { ocrConfidenceSchema } from './document';
 import { factSchema, fieldNameSchema } from './fact';
 import { findingSchema } from './finding';
 import { providerNameSchema } from './provider';
+import { toStorableText } from './text';
 
 export const MAX_INSTRUCTION_LENGTH = 2000;
 export const MAX_DOCUMENTS_PER_ANALYSIS = 10;
@@ -10,6 +11,7 @@ export const MAX_DOCUMENTS_PER_ANALYSIS = 10;
 export const createAnalysisRequestSchema = z.object({
   instruction: z
     .string('Type an instruction.')
+    .overwrite(toStorableText)
     .trim()
     .min(1, 'Type an instruction.')
     .max(MAX_INSTRUCTION_LENGTH, `Keep the instruction under ${MAX_INSTRUCTION_LENGTH} characters.`),
@@ -45,6 +47,8 @@ export const analysedDocumentSchema = z.object({
   filename: z.string().min(1),
   status: outcomeSchema,
   error: z.string().nullable(),
+  /** For example, pages that could not be read. Copied from the document. */
+  warning: z.string().nullable(),
   ocrConfidence: ocrConfidenceSchema,
   facts: z.array(factSchema),
 });

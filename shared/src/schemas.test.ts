@@ -5,6 +5,7 @@ import {
   fieldNameSchema,
   findingSchema,
   formatLocation,
+  toStorableText,
   PREFERRED_FIELDS,
 } from './index';
 
@@ -88,6 +89,12 @@ describe('formatLocation', () => {
     expect(formatLocation({ kind: 'text', lineStart: 9, lineEnd: 9 })).toBe('line 9');
     expect(formatLocation({ kind: 'csv', rowStart: 2, rowEnd: 14 })).toBe('rows 2-14');
     expect(formatLocation({ kind: 'image' })).toBe('image');
+  });
+});
+
+describe('toStorableText', () => {
+  it('removes only what the database cannot store', () => {
+    expect(toStorableText('a\u0000b \ud800 Zoë 😀')).toBe('ab \ufffd Zoë 😀');
   });
 });
 

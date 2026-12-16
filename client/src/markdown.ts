@@ -9,6 +9,7 @@ import {
   FINDING_SECTIONS,
   findingsOf,
   ocrConfidenceOf,
+  partlyRead,
   PROVIDER_LABELS,
 } from './results';
 
@@ -49,6 +50,13 @@ export function toMarkdown(analysis: Analysis): string {
   if (failed.length > 0) {
     lines.push('## Documents that could not be analysed', '');
     for (const { filename, error } of failed) lines.push(`- ${escape(filename)}: ${escape(error ?? '')}`);
+    lines.push('');
+  }
+
+  const partial = partlyRead(analysis);
+  if (partial.length > 0) {
+    lines.push('## Documents that were only partly read', '');
+    for (const { filename, warning } of partial) lines.push(`- ${escape(filename)}: ${escape(warning ?? '')}`);
     lines.push('');
   }
 

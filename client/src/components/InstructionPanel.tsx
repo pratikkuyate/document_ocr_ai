@@ -78,9 +78,9 @@ export function InstructionPanel(props: Props) {
             ))}
             {provider === 'gemini' && (
               <p className="message warning">
-                The text of the selected documents will be sent to Google. On its free tier, Google
-                may use it to improve its products and people may review it. Do not use confidential
-                documents.
+                The text and names of the selected documents, and your instruction, will be sent to
+                Google. On its free tier, Google may use them to improve its products and people may
+                review them. Do not use confidential documents.
               </p>
             )}
           </fieldset>

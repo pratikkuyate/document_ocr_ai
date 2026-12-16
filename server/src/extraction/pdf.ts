@@ -1,3 +1,4 @@
+import { toStorableText } from '@workbench/shared';
 import { extractText, getDocumentProxy } from 'unpdf';
 import { ExtractionError, type Extractor } from './types';
 
@@ -56,8 +57,7 @@ async function open(content: Buffer): Promise<PdfDocument> {
 async function readPages(pdf: PdfDocument): Promise<string[]> {
   try {
     const { text } = await extractText(pdf, { mergePages: false });
-    // Postgres cannot store the NUL characters that some PDFs contain.
-    return text.map((page) => page.replaceAll('\u0000', ''));
+    return text.map(toStorableText);
   } catch {
     throw corrupt();
   }
