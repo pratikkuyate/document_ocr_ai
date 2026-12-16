@@ -8,6 +8,7 @@ import { listChunks } from '../db/chunks';
 import type { Database } from '../db/database';
 import { listDocuments } from '../db/documents';
 import { HttpError } from '../errors';
+import { limitAnalyses } from '../limits';
 import type { LlmProvider } from '../llm/provider';
 import { identifyVisitor } from '../visitor';
 
@@ -53,6 +54,8 @@ export function analysesRouter(
       }),
     );
 
+    // Counted only now, so that a mistake in the request does not use up the limit.
+    await limitAnalyses(db, config, req);
     const result = await analyse(provider, instruction, selected);
     const id = await insertAnalysis(db, ownerId, { instruction, provider: provider.name }, result);
     res.status(201).json(await requireAnalysis(ownerId, id));

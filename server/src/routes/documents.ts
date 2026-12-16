@@ -4,6 +4,7 @@ import type { Config } from '../config';
 import type { Database } from '../db/database';
 import { listDocuments } from '../db/documents';
 import { HttpError } from '../errors';
+import { limitUploads } from '../limits';
 import { receiveFiles } from '../upload/receive';
 import { storeFiles } from '../upload/store';
 import { identifyVisitor } from '../visitor';
@@ -25,6 +26,7 @@ export function documentsRouter(db: Database, config: Config, aiReady: boolean):
   router.post('/documents', receiveFiles(config), async (req, res) => {
     const files = Array.isArray(req.files) ? req.files : [];
     if (files.length === 0) throw new HttpError(400, 'no_files', 'Choose at least one file.');
+    await limitUploads(db, config, req, files);
 
     const ownerId = identifyVisitor(req, res, config);
     const received = files.map((file) => ({

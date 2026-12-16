@@ -13,9 +13,12 @@ describe('loadConfig', () => {
       maxPdfPages: 50,
       maxImageMegapixels: 40,
       maxDocumentCharacters: 300_000,
+      maxUploadsPerDay: 100,
+      maxAnalysesPerDay: 50,
+      maxStoredBytes: 300 * 1024 * 1024,
       retentionHours: 24,
       gemini: undefined,
-      secureCookies: false,
+      onVercel: false,
     });
     expect(path.isAbsolute(config.dataDir)).toBe(true);
   });
@@ -60,10 +63,10 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ GEMINI_MODEL: '../x' })).toThrow('GEMINI_MODEL');
   });
 
-  it('requires a database server and uses secure cookies on Vercel', () => {
+  it('requires a database server on Vercel', () => {
     expect(() => loadConfig({ VERCEL: '1' })).toThrow('DATABASE_URL');
     expect(
-      loadConfig({ VERCEL: '1', DATABASE_URL: 'postgresql://example/db' }).secureCookies,
+      loadConfig({ VERCEL: '1', DATABASE_URL: 'postgresql://example/db' }).onVercel,
     ).toBe(true);
   });
 });

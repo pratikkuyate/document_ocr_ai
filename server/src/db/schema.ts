@@ -54,6 +54,15 @@ const statements = [
     PRIMARY KEY (analysis_id, document_id)
   )`,
   `CREATE INDEX IF NOT EXISTS analysis_documents_document ON analysis_documents (document_id)`,
+
+  // How often each internet address did something today. The address is hashed.
+  `CREATE TABLE IF NOT EXISTS usage (
+    address text NOT NULL,
+    action text NOT NULL CHECK (action IN ('upload', 'analysis')),
+    day date NOT NULL DEFAULT current_date,
+    count integer NOT NULL,
+    PRIMARY KEY (address, action, day)
+  )`,
 ];
 
 // Any fixed number works. It makes two servers starting at once take turns.

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
+    "build:vercel": "esbuild src/vercel.ts --bundle --platform=node --target=node22 --format=esm --packages=external --alias:@workbench/shared=../shared/src/index.ts --outfile=dist/vercel.js --log-level=warning",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
@@ -28,6 +29,7 @@
     "@types/node": "^24.19.5",
     "@types/pdfkit": "^0.17.7",
     "@types/pg": "^8.23.1",
+    "esbuild": "^0.28.2",
     "pdfkit": "^0.21.0",
     "tsx": "^4.23.16"
   }

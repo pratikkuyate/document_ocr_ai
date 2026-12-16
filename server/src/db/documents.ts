@@ -82,7 +82,7 @@ export async function listDocuments(
   return rows.map((row) => rowSchema.parse(row));
 }
 
-/** Deletes expired documents, and any analysis that is expired or that used one of them. */
+/** Deletes expired documents, any analysis that is expired or used one, and old counts. */
 export async function deleteExpired(db: Database, retentionHours: number): Promise<void> {
   await db.transaction(async (tx) => {
     await tx.query(
@@ -96,6 +96,7 @@ export async function deleteExpired(db: Database, retentionHours: number): Promi
           )`,
       [retentionHours],
     );
+    await tx.query('DELETE FROM usage WHERE day < current_date');
     await tx.query(
       'DELETE FROM documents WHERE created_at <= now() - make_interval(hours => $1::int)',
       [retentionHours],

@@ -1,0 +1,7 @@
+# Never upload secrets or local data.
+.env
+.env.*
+.neon
+data
+node_modules
+**/dist

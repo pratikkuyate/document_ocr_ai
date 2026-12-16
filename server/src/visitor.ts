@@ -16,7 +16,8 @@ export function identifyVisitor(req: Request, res: Response, config: Config): st
   res.cookie(COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: config.secureCookies,
+    // Secure cookies only work over HTTPS, so they are off for local use.
+    secure: config.onVercel,
     path: '/api',
     maxAge: config.retentionHours * 60 * 60 * 1000,
   });
