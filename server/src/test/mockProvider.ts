@@ -1,5 +1,4 @@
-import type { ComparisonRow } from '@workbench/shared';
-import { toNumber } from '../analysis/values';
+import { toAmount, type ComparisonRow } from '@workbench/shared';
 import { parseRows } from '../extraction/csv';
 import type { ExtractedFact, SuggestedFinding } from '../llm/output';
 import type { CompareFactsInput, ExtractFactsInput, LlmProvider, NumberedFact } from '../llm/provider';
@@ -184,7 +183,7 @@ function describeDifference(
 function describeGap({ field, label }: ComparisonRow, { facts }: CompareFactsInput): SuggestedFinding[] {
   const amounts = facts
     .filter((fact) => fact.field === field)
-    .map((fact) => ({ fact, amount: toNumber(fact.value) }))
+    .map((fact) => ({ fact, amount: toAmount(fact.value)?.amount }))
     .filter((item): item is { fact: NumberedFact; amount: number } => item.amount !== undefined)
     .sort((a, b) => a.amount - b.amount);
   const low = amounts[0];

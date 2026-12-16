@@ -4,7 +4,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
-import { createAnalysis, createDocument } from './test/fixture';
+import { createAnalysis, createDocument, createFact } from './test/fixture';
 
 interface FakeServer {
   documents: Document[];
@@ -269,6 +269,47 @@ describe('analysing', () => {
     await user.click(screen.getByRole('button', { name: /^Acme Ltd/ }));
     expect(within(screen.getByRole('dialog')).getByText(label)).toBeTruthy();
     expect(screen.getByText('This quote was found in the recognised text.')).toBeTruthy();
+  });
+
+  it('draws charts from the facts, and opens the source of a bar', async () => {
+    const analysis = createAnalysis();
+    const fact = (documentId: string, field: string, value: string) =>
+      createFact(documentId, value, { field, label: field, quote: `${field} ${value}` });
+    const documents = analysis.documents.map((document) => {
+      const { documentId } = document;
+      if (documentId === 'a') {
+        const months = [
+          fact('a', 'revenue_october_2024', '407000'),
+          fact('a', 'revenue_november_2024', '421500'),
+        ];
+        return { ...document, facts: [fact('a', 'annual_revenue', '5,000,000'), ...months] };
+      }
+      return documentId === 'b'
+        ? { ...document, facts: [fact('b', 'annual_revenue', '4650000')] }
+        : document;
+    });
+    const comparison = [
+      { field: 'annual_revenue', label: 'Annual revenue', agreement: 'different' as const },
+    ];
+    server.analysis = async () =>
+      Response.json({ ...analysis, documents, comparison }, { status: 201 });
+    const user = await runAnalysis();
+
+    const differences = await screen.findByRole('figure', { name: 'Annual revenue' });
+    expect(within(differences).getByText(/350,000 \(7\.5%\) more than the lowest/)).toBeTruthy();
+    expect(within(differences).getAllByRole('button')).toHaveLength(2);
+    const months = screen.getByRole('figure', { name: 'Revenue by month' });
+    const november = within(months).getByRole('button', { name: 'November 2024: 421,500. Show source' });
+    await user.hover(november);
+    expect(within(months).getByText('November 2024, line 3')).toBeTruthy();
+    await user.click(november);
+    expect(within(screen.getByRole('dialog')).getByText('revenue_november_2024 421500')).toBeTruthy();
+  });
+
+  it('shows no chart section when there is nothing to draw', async () => {
+    await runAnalysis();
+    expect(await screen.findByRole('heading', { name: 'Extracted facts' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Charts' })).toBeNull();
   });
 
   it('copies the results as Markdown', async () => {

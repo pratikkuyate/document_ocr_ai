@@ -1,5 +1,10 @@
-import { PREFERRED_FIELDS, type ComparisonRow, type Fact } from '@workbench/shared';
-import { valuesMatch } from './values';
+import {
+  MONTHS,
+  PREFERRED_FIELDS,
+  valuesMatch,
+  type ComparisonRow,
+  type Fact,
+} from '@workbench/shared';
 
 const preferredFields: readonly string[] = PREFERRED_FIELDS;
 
@@ -33,8 +38,12 @@ export function allMatch(facts: Pick<Fact, 'value'>[]): boolean {
   return facts.every((a, index) => facts.slice(index + 1).every((b) => valuesMatch(a.value, b.value)));
 }
 
-/** "licence_expiry_date" becomes "Licence expiry date". */
+/** "revenue_november_2024" becomes "Revenue November 2024". */
 function toLabel(field: string): string {
-  const words = field.replaceAll('_', ' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  return field
+    .split('_')
+    .map((word, index) =>
+      index === 0 || MONTHS.includes(word) ? word.charAt(0).toUpperCase() + word.slice(1) : word,
+    )
+    .join(' ');
 }

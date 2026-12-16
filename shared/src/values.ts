@@ -36,17 +36,24 @@ export function matchKey(value: string): string {
   }
 }
 
+export interface Amount {
+  amount: number;
+  /** Null when no currency is given, or only "$", which many currencies use. */
+  currency: string | null;
+}
+
 /** The value as a number, or undefined when it is not a plain number or amount. */
-export function toNumber(value: string): number | undefined {
+export function toAmount(value: string): Amount | undefined {
   const comparable = toComparable(value);
-  return comparable.kind === 'number' ? Number(comparable.amount) : undefined;
+  if (comparable.kind !== 'number') return undefined;
+  return { amount: Number(comparable.amount), currency: comparable.currency };
 }
 
 function toComparable(value: string): Comparable {
   const trimmed = value.normalize('NFKC').trim();
   const date = toDate(trimmed);
   if (date) return { kind: 'date', date };
-  return toAmount(trimmed) ?? { kind: 'text', text: toText(value) };
+  return parseAmount(trimmed) ?? { kind: 'text', text: toText(value) };
 }
 
 function toText(value: string): string {
@@ -60,7 +67,7 @@ function toText(value: string): string {
   return text === '' ? value.trim() : text;
 }
 
-const MONTHS = [
+export const MONTHS = [
   'january',
   'february',
   'march',
@@ -98,7 +105,7 @@ function toDate(value: string): string | undefined {
 }
 
 /** 1 to 12, or 0 if this is not the name of a month. */
-function toMonth(name = ''): number {
+export function toMonth(name = ''): number {
   const wanted = name.toLowerCase().replace(/^sept$/, 'sep');
   return MONTHS.findIndex((month) => month === wanted || month.slice(0, 3) === wanted) + 1;
 }
@@ -117,7 +124,7 @@ const CURRENCY_SYMBOLS = new Map([
   ['¥', 'JPY'],
 ]);
 
-function toAmount(value: string): Comparable | undefined {
+function parseAmount(value: string): Comparable | undefined {
   const match = /^([A-Z]{3}|[$€£₹¥])?\s*(-?)\s*(\d[\d.,' ]*?)\s*([A-Z]{3}|[$€£₹¥])?$/.exec(value);
   const digits = match?.[3] && toPlainDigits(match[3]);
   if (!match || !digits) return undefined;

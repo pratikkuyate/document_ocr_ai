@@ -120,6 +120,9 @@ How it keeps results traceable:
   labelled "Read by OCR, please check" with a confidence score.
 - Selecting documents, and a free instruction with examples.
 - A summary, discrepancies, missing information, insights and a comparison table.
+- Charts of amounts that differ between documents, and of values over months,
+  quarters or years. Code draws them from verified facts, not the AI. Choosing a
+  bar shows its source.
 - A source window with filename, location and quote.
 - Copying the results as Markdown, including sources.
 - Analysis with Google Gemini, with retries and a second model when it is busy.
@@ -155,6 +158,10 @@ Postgres server, photos of real documents, and many users at once.
 - **Limits:** 4 MB per file, 50 PDF pages, 40 megapixels per image, 300,000
   characters and 1,000 facts per document, 10 documents per analysis. A document
   over a limit is refused, never cut short.
+- **Charts need clear data.** None is drawn for text, percentages, negative
+  amounts, mixed currencies or numbers that look like an identifier. A chart over
+  time also depends on the AI naming the period of each value. Charts are not part
+  of the copied Markdown.
 - A document cannot be deleted by hand. It disappears after 24 hours.
 - There is no list of earlier analyses. The address of the page reopens the
   current one in the same browser.

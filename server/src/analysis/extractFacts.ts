@@ -1,9 +1,8 @@
-import type { Chunk, Fact, FileType } from '@workbench/shared';
+import { matchKey, valuesMatch, type Chunk, type Fact, type FileType } from '@workbench/shared';
 import { askForValid } from '../llm/ask';
 import { extractedFactsSchema, type ExtractedFact } from '../llm/output';
 import { LlmError, type LlmProvider } from '../llm/provider';
 import { checkQuote } from './quotes';
-import { matchKey, valuesMatch } from './values';
 
 /** About 10,000 tokens: few requests for long documents, but still easy to read closely. */
 export const MAX_BATCH_CHARACTERS = 40_000;

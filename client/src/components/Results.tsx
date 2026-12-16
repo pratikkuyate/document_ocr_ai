@@ -11,6 +11,7 @@ import {
   PROVIDER_LABELS,
   type Source,
 } from '../results';
+import { Charts } from './Charts';
 import { ComparisonTable } from './ComparisonTable';
 import { SourceDialog } from './SourceDialog';
 
@@ -108,6 +109,8 @@ export function Results({ analysis }: Props) {
           {rejected && <p className="hint">{rejected}</p>}
         </section>
       )}
+
+      <Charts analysis={analysis} onShowSource={setSource} />
 
       {analysis.comparison.length > 0 && (
         <section className="panel" aria-labelledby="facts-heading">

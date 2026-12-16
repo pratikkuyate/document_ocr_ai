@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toNumber, valuesMatch } from './values';
+import { toAmount, valuesMatch } from './values';
 
 describe('valuesMatch', () => {
   it.each([
@@ -42,10 +42,10 @@ describe('valuesMatch', () => {
   });
 });
 
-describe('toNumber', () => {
+describe('toAmount', () => {
   it('reads amounts and nothing else', () => {
-    expect(toNumber('USD 1,250.50')).toBe(1250.5);
-    expect(toNumber('TL-482913')).toBeUndefined();
-    expect(toNumber('12 March 2024')).toBeUndefined();
+    expect(toAmount('USD 1,250.50')).toEqual({ amount: 1250.5, currency: 'USD' });
+    expect(toAmount('TL-482913')).toBeUndefined();
+    expect(toAmount('12 March 2024')).toBeUndefined();
   });
 });
