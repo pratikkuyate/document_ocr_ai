@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { providerNameSchema } from './provider';
 
 export const fileTypeSchema = z.enum(['pdf', 'text', 'csv', 'image']);
 export type FileType = z.infer<typeof fileTypeSchema>;
@@ -89,8 +90,8 @@ export type Limits = z.infer<typeof limitsSchema>;
 export const documentListResponseSchema = z.object({
   documents: z.array(documentSchema),
   limits: limitsSchema,
-  /** False when the server has no key for the AI, so nothing can be analysed. */
-  aiReady: z.boolean(),
+  /** The ones this server can use. */
+  providers: z.array(providerNameSchema),
 });
 export type DocumentListResponse = z.infer<typeof documentListResponseSchema>;
 

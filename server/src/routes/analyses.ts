@@ -9,18 +9,14 @@ import type { Database } from '../db/database';
 import { listDocuments } from '../db/documents';
 import { HttpError } from '../errors';
 import { limitAnalyses } from '../limits';
-import type { LlmProvider } from '../llm/provider';
+import type { Providers } from '../llm/providers';
 import { identifyVisitor } from '../visitor';
 
 const invalidJson: ErrorRequestHandler = (_error, _req, _res, next) => {
   next(new HttpError(400, 'invalid_request', 'The request could not be read.'));
 };
 
-export function analysesRouter(
-  db: Database,
-  config: Config,
-  provider: LlmProvider | undefined,
-): Router {
+export function analysesRouter(db: Database, config: Config, providers: Providers): Router {
   const router = Router();
 
   async function requireAnalysis(ownerId: string, id: string) {
@@ -38,8 +34,9 @@ export function analysesRouter(
       throw new HttpError(400, 'invalid_request', message);
     }
     const { instruction, documentIds } = parsed.data;
+    const provider = providers.get(parsed.data.provider);
     if (!provider) {
-      throw new HttpError(503, 'ai_unavailable', 'Google Gemini is not set up on the server.');
+      throw new HttpError(400, 'provider_unavailable', 'This AI is not set up on the server.');
     }
 
     const ownerId = identifyVisitor(req, res, config);

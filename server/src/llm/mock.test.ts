@@ -1,8 +1,8 @@
 import { createAnalysisRequestSchema } from '@workbench/shared';
 import { describe, expect, it } from 'vitest';
 import { compareFacts } from '../analysis/compare';
-import { mockProvider } from './mockProvider';
-import { comparisonOutputSchema, extractedFactsSchema } from '../llm/output';
+import { mockProvider } from './mock';
+import { comparisonOutputSchema, extractedFactsSchema } from './output';
 
 async function extract(fileType: 'text' | 'csv', text: string, context: string | null = null) {
   const answer = await mockProvider.extractFacts({

@@ -20,6 +20,7 @@ export const createAnalysisRequestSchema = z.object({
     .min(1, 'Select at least one document.')
     .max(MAX_DOCUMENTS_PER_ANALYSIS, `Select up to ${MAX_DOCUMENTS_PER_ANALYSIS} documents.`)
     .refine((ids) => new Set(ids).size === ids.length, 'Select each document only once.'),
+  provider: providerNameSchema.default('mock'),
 });
 export type CreateAnalysisRequest = z.infer<typeof createAnalysisRequestSchema>;
 

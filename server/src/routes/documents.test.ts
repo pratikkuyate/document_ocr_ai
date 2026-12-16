@@ -12,6 +12,7 @@ import { listChunks } from '../db/chunks';
 import type { Database } from '../db/database';
 import { openPglite } from '../db/pglite';
 import { createSchema } from '../db/schema';
+import { createProviders } from '../llm/providers';
 import { startApp, type RunningApp } from '../test/http';
 
 const config = { ...loadConfig({}), maxFileSizeBytes: 64 * 1024, maxFilesPerUpload: 4 };
@@ -22,7 +23,7 @@ let app: RunningApp;
 beforeAll(async () => {
   db = await openPglite();
   await createSchema(db);
-  app = await startApp(createApp(db, config));
+  app = await startApp(createApp(db, config, createProviders(config)));
 });
 afterAll(async () => {
   await app.close();

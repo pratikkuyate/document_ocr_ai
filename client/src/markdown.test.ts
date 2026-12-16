@@ -8,7 +8,7 @@ describe('toMarkdown', () => {
 
 **Instruction:** Compare the names
 
-**Produced by:** Made with Google Gemini. AI can be wrong, so check the sources.
+**Produced by:** Demo mode: made with fixed rules, not a real AI
 
 ## Documents that could not be analysed
 

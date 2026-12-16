@@ -1,4 +1,4 @@
-import { MAX_INSTRUCTION_LENGTH } from '@workbench/shared';
+import { MAX_INSTRUCTION_LENGTH, type ProviderName } from '@workbench/shared';
 import type { FormEvent } from 'react';
 
 const EXAMPLES = [
@@ -7,18 +7,31 @@ const EXAMPLES = [
   'Compare the annual revenue in these documents.',
 ];
 
+const CHOICES: Readonly<Record<ProviderName, string>> = {
+  mock: 'Demo mode: fixed rules, no real AI',
+  gemini: 'Google Gemini',
+};
+
 interface Props {
   instruction: string;
-  aiReady: boolean;
+  provider: ProviderName;
+  /** The ones this server can use. */
+  providers: ProviderName[];
   selectedCount: number;
   analysing: boolean;
   onChange: (instruction: string) => void;
+  onChooseProvider: (provider: ProviderName) => void;
   onSubmit: () => void;
 }
 
 export function InstructionPanel(props: Props) {
-  const { instruction, aiReady, selectedCount, analysing } = props;
-  const blocker = findBlocker(props);
+  const { instruction, provider, providers, selectedCount, analysing } = props;
+  const blocker =
+    selectedCount === 0
+      ? 'Select at least one document.'
+      : instruction.trim() === ''
+        ? 'Type an instruction or choose an example.'
+        : null;
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -49,16 +62,28 @@ export function InstructionPanel(props: Props) {
             </li>
           ))}
         </ul>
-        {aiReady ? (
-          <p className="message warning">
-            Google Gemini does the analysis. The text and names of the selected documents, and your
-            instruction, will be sent to Google. On its free tier, Google may use them to improve its
-            products and people may review them. Do not use confidential documents.
-          </p>
-        ) : (
-          <p className="message error">
-            Google Gemini is not set up on this server, so documents cannot be analysed yet.
-          </p>
+        {providers.length > 1 && (
+          <fieldset>
+            <legend>Analyse with</legend>
+            {providers.map((name) => (
+              <label key={name} className="choice">
+                <input
+                  type="radio"
+                  name="provider"
+                  checked={provider === name}
+                  onChange={() => props.onChooseProvider(name)}
+                />
+                {CHOICES[name]}
+              </label>
+            ))}
+            {provider === 'gemini' && (
+              <p className="message warning">
+                The text and names of the selected documents, and your instruction, will be sent to
+                Google. On its free tier, Google may use them to improve its products and people may
+                review them. Do not use confidential documents.
+              </p>
+            )}
+          </fieldset>
         )}
         <div className="submit-row">
           <button
@@ -76,12 +101,4 @@ export function InstructionPanel(props: Props) {
       </form>
     </section>
   );
-}
-
-/** Why the analysis cannot start yet, or null if it can. */
-function findBlocker({ aiReady, selectedCount, instruction }: Props): string | null {
-  if (!aiReady) return 'Analysis is not available.';
-  if (selectedCount === 0) return 'Select at least one document.';
-  if (instruction.trim() === '') return 'Type an instruction or choose an example.';
-  return null;
 }

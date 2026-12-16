@@ -6,8 +6,8 @@ import type { Database } from './db/database';
 import { deleteExpired } from './db/documents';
 import { openPglite } from './db/pglite';
 import { createSchema } from './db/schema';
+import { createProviders } from './llm/providers';
 import { startApp } from './test/http';
-import { mockProvider } from './test/mockProvider';
 
 let db: Database;
 
@@ -25,7 +25,7 @@ type Send = (path: string, init?: RequestInit) => Promise<Response>;
 
 /** Runs the app with these limits. Every request is a new visitor without a cookie. */
 async function withApp(limits: Partial<Config>, work: (send: Send) => Promise<void>) {
-  const app = await startApp(createApp(db, { ...loadConfig({}), ...limits }, mockProvider));
+  const app = await startApp(createApp(db, { ...loadConfig({}), ...limits }, createProviders({ gemini: undefined })));
   try {
     await work((path, init) => fetch(app.url + path, init));
   } finally {

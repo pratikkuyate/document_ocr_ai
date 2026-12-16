@@ -57,7 +57,7 @@ export interface Config {
   /** For all visitors together, to stay within the size of the database. */
   maxStoredBytes: number;
   retentionHours: number;
-  /** Missing when there is no key. Then documents cannot be analysed. */
+  /** Missing when there is no key. Then only the mock can be used. */
   gemini: { apiKey: string; models: string[] } | undefined;
   /** On Vercel there is HTTPS, and Vercel sets the header with the visitor's address. */
   onVercel: boolean;

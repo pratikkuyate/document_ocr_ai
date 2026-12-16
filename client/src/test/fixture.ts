@@ -38,7 +38,7 @@ export function createAnalysis(overrides: Partial<Analysis> = {}): Analysis {
   return {
     id: '3f0e8a52-7c0f-4f0e-9d3b-0d2f6a1b9c11',
     instruction: 'Compare the names',
-    provider: 'gemini',
+    provider: 'mock',
     createdAt: '2026-01-01T00:00:00.000Z',
     status: 'completed',
     error: null,

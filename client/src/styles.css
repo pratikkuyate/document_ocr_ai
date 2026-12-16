@@ -336,8 +336,32 @@ textarea {
   border-color: var(--accent);
 }
 
-form .message {
+fieldset {
   margin: 0 0 1.25rem;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+form .choice {
+  margin: 0.35rem 0 0;
+  font-weight: 400;
+}
+
+.choice input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0 0.6rem 0 0;
+  vertical-align: -0.15rem;
+  accent-color: var(--accent);
+}
+
+fieldset .message {
+  margin: 0.75rem 0 0;
   font-size: 0.9rem;
 }
 

@@ -2,7 +2,6 @@ import { readFile } from 'node:fs/promises';
 import {
   analysisSchema,
   apiErrorSchema,
-  documentListResponseSchema,
   formatLocation,
   uploadResponseSchema,
   type Analysis,
@@ -14,8 +13,8 @@ import { loadConfig } from '../config';
 import type { Database } from '../db/database';
 import { openPglite } from '../db/pglite';
 import { createSchema } from '../db/schema';
+import { createProviders } from '../llm/providers';
 import { startApp, type RunningApp } from '../test/http';
-import { mockProvider } from '../test/mockProvider';
 
 const INSTRUCTION = 'Compare these documents and list differences and missing information.';
 
@@ -26,7 +25,7 @@ let cookie: string;
 beforeAll(async () => {
   db = await openPglite();
   await createSchema(db);
-  app = await startApp(createApp(db, loadConfig({}), mockProvider));
+  app = await startApp(createApp(db, loadConfig({}), createProviders({ gemini: undefined })));
   cookie = await newVisitor();
 });
 afterAll(async () => {
@@ -197,22 +196,15 @@ describe('analyses API', () => {
     expect(findings[0]?.summary).toBe('Annual revenue differs: "10" in a.txt; "12" in b.txt.');
   });
 
-  it('says so when the server has no key for the AI, and never invents a result', async () => {
+  it('refuses Gemini when the server has no key for it, instead of using the mock', async () => {
     const [document] = await upload(['a.txt', Buffer.from('Company name: A')]);
-    const withoutKey = await startApp(createApp(db, loadConfig({})));
-    try {
-      const list = await fetch(`${withoutKey.url}/api/documents`, { headers: { cookie } });
-      expect(documentListResponseSchema.parse(await list.json()).aiReady).toBe(false);
-      const response = await fetch(`${withoutKey.url}/api/analyses`, {
-        method: 'POST',
-        headers: { cookie, 'content-type': 'application/json' },
-        body: JSON.stringify({ instruction: 'x', documentIds: [document?.id] }),
-      });
-      expect(response.status).toBe(503);
-      expect(apiErrorSchema.parse(await response.json()).error.code).toBe('ai_unavailable');
-    } finally {
-      await withoutKey.close();
-    }
+    const response = await post({
+      instruction: 'x',
+      documentIds: [document?.id],
+      provider: 'gemini',
+    });
+    expect(response.status).toBe(400);
+    expect(apiErrorSchema.parse(await response.json()).error.code).toBe('provider_unavailable');
   });
 
   it('refuses another visitor’s documents', async () => {
