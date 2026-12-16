@@ -181,7 +181,7 @@ describe('analysing', () => {
     expect(analyseButton()).toHaveProperty('disabled', false);
   });
 
-  it('starts with Gemini and its privacy warning, and lets the user choose demo mode', async () => {
+  it('starts with Gemini, and lets the user choose demo mode', async () => {
     server.providers = ['mock', 'gemini'];
     server.analysis = async () =>
       Response.json(createAnalysis({ provider: 'gemini' }), { status: 201 });
@@ -192,11 +192,9 @@ describe('analysing', () => {
     const user = await runAnalysis();
     expect(sent()).toEqual(['gemini']);
     expect(await screen.findByText(/Made with Google Gemini/)).toBeTruthy();
-    expect(screen.getByText(/text and names.*sent to Google.*confidential/s)).toBeTruthy();
 
     server.analysis = async () => Response.json(createAnalysis({ provider: 'mock' }), { status: 201 });
     await user.click(screen.getByRole('radio', { name: /Demo mode/ }));
-    expect(screen.queryByText(/sent to Google/)).toBeNull();
     await user.click(analyseButton());
     expect(sent()).toEqual(['gemini', 'mock']);
     expect(await screen.findByText(/Demo mode: made with fixed rules/)).toBeTruthy();

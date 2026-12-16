@@ -360,11 +360,6 @@ form .choice {
   accent-color: var(--accent);
 }
 
-fieldset .message {
-  margin: 0.75rem 0 0;
-  font-size: 0.9rem;
-}
-
 .submit-row {
   display: flex;
   flex-wrap: wrap;

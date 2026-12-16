@@ -195,7 +195,7 @@ What to know:
 
 - **Gemini receives data.** Choosing it sends the document text, the filenames and
   the instruction to Google. On the free tier, Google may use and review them. The
-  page says so before use. Do not use confidential documents.
+  page does not mention this. Do not use confidential documents.
 - **Daily limits per visitor:** 100 uploads and 50 analyses for each internet
   address. The address is stored only as a hash. Many visitors together can still
   use up the Gemini quota, and then demo mode still works.

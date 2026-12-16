@@ -76,13 +76,6 @@ export function InstructionPanel(props: Props) {
                 {CHOICES[name]}
               </label>
             ))}
-            {provider === 'gemini' && (
-              <p className="message warning">
-                The text and names of the selected documents, and your instruction, will be sent to
-                Google. On its free tier, Google may use them to improve its products and people may
-                review them. Do not use confidential documents.
-              </p>
-            )}
           </fieldset>
         )}
         <div className="submit-row">
