@@ -2,21 +2,28 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app';
 import { loadConfig } from './config';
+import { openDatabase } from './db/open';
 
 const envFile = fileURLToPath(new URL('../../.env', import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const config = loadConfig(process.env);
+const db = await openDatabase(config);
 
-// The app has no login, so it only accepts connections from this computer.
-const server = createApp().listen(config.port, '127.0.0.1', (error) => {
+// Locally there is no HTTPS, so only accept connections from this computer.
+const server = createApp(db, config).listen(config.port, '127.0.0.1', (error) => {
   if (error) {
     console.error(`Could not start the server on port ${config.port}: ${error.message}`);
     process.exit(1);
   }
-  console.log(`Server listening on http://127.0.0.1:${config.port}`);
+  const database = config.databaseUrl ? 'Postgres server' : 'local PGlite';
+  console.log(`Server listening on http://127.0.0.1:${config.port} (database: ${database})`);
 });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.on(signal, () => server.close(() => process.exit(0)));
+  process.on(signal, () => {
+    server.close(() => {
+      void db.close().finally(() => process.exit(0));
+    });
+  });
 }

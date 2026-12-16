@@ -1,53 +1,53 @@
-import type { Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { apiErrorSchema, healthResponseSchema } from '@workbench/shared';
-import { Router, type Express } from 'express';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from './app';
+import { loadConfig } from './config';
+import type { Database } from './db/database';
+import { startApp, type RunningApp } from './test/http';
 
-let server: Server | undefined;
+let running: RunningApp | undefined;
 
-async function start(app: Express): Promise<string> {
-  const running = await new Promise<Server>((resolve) => {
-    const s = app.listen(0, '127.0.0.1', () => resolve(s));
-  });
-  server = running;
-  return `http://127.0.0.1:${(running.address() as AddressInfo).port}`;
+/** A database that always fails, with details that must never reach the client. */
+const brokenDatabase: Database = {
+  query: () => Promise.reject(new Error('secret at C:\\private\\db')),
+  transaction: () => Promise.reject(new Error('secret at C:\\private\\db')),
+  close: () => Promise.resolve(),
+};
+
+async function get(path: string): Promise<Response> {
+  running = await startApp(createApp(brokenDatabase, loadConfig({})));
+  return fetch(running.url + path);
 }
 
-afterEach(() => {
-  server?.close();
-  server = undefined;
+afterEach(async () => {
+  await running?.close();
+  running = undefined;
   vi.restoreAllMocks();
 });
 
 describe('app', () => {
-  it('answers the health check', async () => {
-    const base = await start(createApp());
-    const response = await fetch(`${base}/api/health`);
+  it('answers the health check without using the database', async () => {
+    const response = await get('/api/health');
     expect(response.status).toBe(200);
+    expect(response.headers.get('x-powered-by')).toBeNull();
     expect(healthResponseSchema.parse(await response.json())).toEqual({ status: 'ok' });
   });
 
   it('returns a JSON error for unknown endpoints', async () => {
-    const base = await start(createApp());
-    const response = await fetch(`${base}/api/nope`);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const response = await get('/api/nope');
     expect(response.status).toBe(404);
     expect(apiErrorSchema.parse(await response.json()).error.code).toBe('not_found');
   });
 
   it('does not leak the details of unexpected errors', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const broken = Router();
-    broken.get('/boom', () => {
-      throw new Error('secret at C:\\private\\file.pdf');
-    });
-    const base = await start(createApp([broken]));
-    const response = await fetch(`${base}/api/boom`);
+    const response = await get('/api/documents');
     const text = await response.text();
     expect(response.status).toBe(500);
-    expect(text).not.toContain('secret');
-    expect(text).not.toContain('private');
-    expect(JSON.stringify(log.mock.calls)).not.toContain('secret');
+    expect(apiErrorSchema.parse(JSON.parse(text)).error.code).toBe('internal_error');
+    expect(text).not.toMatch(/secret|private/);
+    expect(log).toHaveBeenCalled();
+    expect(JSON.stringify(log.mock.calls)).not.toMatch(/secret|private/);
   });
 });

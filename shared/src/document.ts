@@ -30,3 +30,36 @@ export const chunkSchema = z.object({
   location: chunkLocationSchema,
 });
 export type Chunk = z.infer<typeof chunkSchema>;
+
+/** uploaded: stored but not read yet. ready: text extracted. failed: see error. */
+export const documentStatusSchema = z.enum(['uploaded', 'ready', 'failed']);
+export type DocumentStatus = z.infer<typeof documentStatusSchema>;
+
+export const documentSchema = z.object({
+  id: z.string().min(1),
+  /** The name the user gave the file. Only for display. */
+  filename: z.string().min(1),
+  fileType: fileTypeSchema,
+  sizeBytes: z.number().int().positive(),
+  status: documentStatusSchema,
+  error: z.string().nullable(),
+  createdAt: z.iso.datetime(),
+});
+export type Document = z.infer<typeof documentSchema>;
+
+export const documentListResponseSchema = z.object({ documents: z.array(documentSchema) });
+export type DocumentListResponse = z.infer<typeof documentListResponseSchema>;
+
+/** One result per uploaded file, in upload order. A rejected file is not stored. */
+export const uploadResultSchema = z.discriminatedUnion('outcome', [
+  z.object({ outcome: z.literal('stored'), document: documentSchema }),
+  z.object({
+    outcome: z.literal('rejected'),
+    filename: z.string().min(1),
+    error: z.object({ code: z.string(), message: z.string() }),
+  }),
+]);
+export type UploadResult = z.infer<typeof uploadResultSchema>;
+
+export const uploadResponseSchema = z.object({ results: z.array(uploadResultSchema) });
+export type UploadResponse = z.infer<typeof uploadResponseSchema>;
