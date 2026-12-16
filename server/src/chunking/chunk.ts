@@ -18,12 +18,9 @@ export function chunkDocument(
   const groups: Segment[] = [];
   for (const segment of extraction.segments) {
     const previous = groups.at(-1);
-    const merged =
-      previous && previous.text.length + 1 + segment.text.length <= maxCharacters
-        ? mergeLocations(previous.location, segment.location)
-        : undefined;
-    if (previous && merged) {
-      groups[groups.length - 1] = { text: `${previous.text}\n${segment.text}`, location: merged };
+    const merged = previous && merge(previous, segment);
+    if (merged && merged.text.length <= maxCharacters) {
+      groups[groups.length - 1] = merged;
     } else {
       for (const text of splitText(segment.text, maxCharacters)) {
         groups.push({ text, location: segment.location });
@@ -44,10 +41,24 @@ export function chunkDocument(
   }));
 }
 
-/** The combined location, or undefined when the two must stay separate. */
-function mergeLocations(a: ChunkLocation, b: ChunkLocation): ChunkLocation | undefined {
-  if (a.kind === 'text' && b.kind === 'text') return { ...a, lineEnd: b.lineEnd };
-  if (a.kind === 'csv' && b.kind === 'csv') return { ...a, rowEnd: b.rowEnd };
+/**
+ * Joins two neighbours, or returns undefined when they must stay separate.
+ * Skipped blank lines are put back, so that counting line breaks in a chunk
+ * gives the line or row number in the document.
+ */
+function merge(a: Segment, b: Segment): Segment | undefined {
+  const join = (gap: number, location: ChunkLocation): Segment => ({
+    text: a.text + '\n'.repeat(gap) + b.text,
+    location,
+  });
+  if (a.location.kind === 'text' && b.location.kind === 'text') {
+    const { lineStart, lineEnd } = b.location;
+    return join(lineStart - a.location.lineEnd, { ...a.location, lineEnd });
+  }
+  if (a.location.kind === 'csv' && b.location.kind === 'csv') {
+    const { rowStart, rowEnd } = b.location;
+    return join(rowStart - a.location.rowEnd, { ...a.location, rowEnd });
+  }
   return undefined;
 }
 

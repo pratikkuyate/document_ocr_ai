@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { chunkLocationSchema } from './document';
 
 /**
  * Field names used whenever a document contains that information, so the same
@@ -27,6 +28,8 @@ export const factSchema = z.object({
   documentId: z.string().min(1),
   chunkId: z.string().min(1),
   quote: z.string().min(1),
+  /** Set by the server: where the quote is, or the whole chunk if it was not found. */
+  location: chunkLocationSchema,
   /**
    * Set by the server, never taken from the AI. True when the quote exists in
    * the cited chunk and the value appears inside the quote.

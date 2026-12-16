@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from './app';
 import { loadConfig } from './config';
 import { openDatabase } from './db/open';
+import { mockProvider } from './llm/mock';
 
 const envFile = fileURLToPath(new URL('../../.env', import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -11,7 +12,7 @@ const config = loadConfig(process.env);
 const db = await openDatabase(config);
 
 // Locally there is no HTTPS, so only accept connections from this computer.
-const server = createApp(db, config).listen(config.port, '127.0.0.1', (error) => {
+const server = createApp(db, config, mockProvider).listen(config.port, '127.0.0.1', (error) => {
   if (error) {
     console.error(`Could not start the server on port ${config.port}: ${error.message}`);
     process.exit(1);

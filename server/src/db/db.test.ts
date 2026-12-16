@@ -3,6 +3,8 @@ import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import type { Chunk } from '@workbench/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { AnalysisResult } from '../analysis/analyse';
+import { findAnalysis, insertAnalysis } from './analyses';
 import { insertChunks, listChunks } from './chunks';
 import type { Database } from './database';
 import { deleteExpired, insertDocument, listDocuments, type NewDocument } from './documents';
@@ -169,9 +171,50 @@ describe.each([
     expect(await listChunks(db, second.id)).toEqual([other]);
   });
 
+  it('saves an analysis and reads it back for its owner only', async () => {
+    const { id: documentId, filename } = await add('ann', 'a.txt');
+    const citation = {
+      documentId,
+      chunkId: 'c',
+      quote: 'Name: "Zoë"',
+      location: { kind: 'text' as const, lineStart: 1, lineEnd: 1 },
+      verified: true,
+    };
+    const result: AnalysisResult = {
+      status: 'completed',
+      error: null,
+      documents: [
+        {
+          documentId,
+          filename,
+          status: 'completed',
+          error: null,
+          facts: [{ ...citation, field: 'person', label: 'Name', value: 'Zoë', category: 'x' }],
+        },
+      ],
+      comparison: [{ field: 'person', label: 'Person', agreement: 'single' }],
+      summary: 'One person.',
+      findings: [
+        {
+          kind: 'insight',
+          field: null,
+          summary: 's',
+          citations: [citation],
+          checkedDocumentIds: [documentId],
+        },
+      ],
+      rejectedFindings: 2,
+    };
+    const request = { instruction: 'compare', provider: 'mock' as const };
+    const id = await insertAnalysis(db, 'ann', request, result);
+    expect(await findAnalysis(db, 'ann', id, 24)).toMatchObject({ id, ...request, ...result });
+    expect(await findAnalysis(db, 'bob', id, 24)).toBeUndefined();
+  });
+
   it('adds new columns to tables made by an earlier version', async () => {
     await db.query('ALTER TABLE documents DROP COLUMN warning');
     await db.query('ALTER TABLE chunks DROP COLUMN context');
+    await db.query('ALTER TABLE analyses DROP COLUMN rejected_findings');
     await createSchema(db);
     expect((await add('ann', 'a.txt')).warning).toBeNull();
   });

@@ -53,7 +53,7 @@ describe('sample documents match EXPECTED.md', () => {
     expect(rows[13]?.slice(1)).toEqual(['Annual revenue', '4650000']);
     const sum = rows.slice(1, 13).reduce((total, row) => total + Number(row[2]), 0);
     expect(sum).toBe(4650000);
-    expect(expected).toContain('Bluefern Harbour Trading Ltd (rows 2-14)');
+    expect(expected).toContain('Bluefern Harbour Trading Ltd (row 2)');
     expect(expected).toContain('4650000 (row 14)');
   });
 

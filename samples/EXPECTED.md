@@ -18,12 +18,13 @@ The app must report these three.
 
 | Field | Application form | Trade licence | Revenue sheet |
 | --- | --- | --- | --- |
-| `company_name` | Bluefern Harbour Trading Ltd (page 1) | Bluefern Harbour General Trading Ltd (line 9) | Bluefern Harbour Trading Ltd (rows 2-14) |
+| `company_name` | Bluefern Harbour Trading Ltd (page 1) | Bluefern Harbour General Trading Ltd (line 9) | Bluefern Harbour Trading Ltd (row 2) |
 | `registered_address` | 14 Quayside Road, Port Ellery, PE4 2QT (page 1) | 41 Quayside Road, Port Ellery, PE4 2QT (line 10) | Not found |
 | `annual_revenue` | 5,000,000 (page 2) | Not found | 4650000 (row 14) |
 
 The application form and the revenue sheet agree on the company name. Only the
-trade licence differs.
+trade licence differs. The revenue sheet repeats the name on every row, so the
+first one is cited.
 
 ## Missing information
 

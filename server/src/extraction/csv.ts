@@ -3,7 +3,20 @@ import { z } from 'zod';
 import { decodeText } from './text';
 import { ExtractionError, type Extractor } from './types';
 
-const recordsSchema = z.array(z.object({ raw: z.string() }));
+const recordsSchema = z.array(z.object({ raw: z.string(), record: z.array(z.string()) }));
+
+/** Splits CSV text into rows. Throws CsvError if the quotation marks are broken. */
+export function parseRows(text: string): { raw: string; cells: string[] }[] {
+  const options = {
+    delimiter: detectDelimiter(text),
+    raw: true,
+    // Totals and notes often have fewer cells than the header, so allow that.
+    relax_column_count: true,
+  };
+  return recordsSchema
+    .parse(parse(text, options))
+    .map(({ raw, record }) => ({ raw: raw.replace(/[\r\n]+$/, ''), cells: record }));
+}
 
 const DELIMITERS = [',', ';', '\t'];
 
@@ -22,12 +35,9 @@ function detectDelimiter(text: string): string {
 export const csvExtractor: Extractor = {
   async extract(content) {
     const text = decodeText(content);
-    let records: { raw: string }[];
+    let rows: { raw: string }[];
     try {
-      records = recordsSchema.parse(
-        // Totals and notes often have fewer cells than the header, so allow that.
-        parse(text, { delimiter: detectDelimiter(text), raw: true, relax_column_count: true }),
-      );
+      rows = parseRows(text);
     } catch (error) {
       if (!(error instanceof CsvError)) throw error;
       const line = /\bat line (\d+)/.exec(error.message)?.[1];
@@ -37,9 +47,9 @@ export const csvExtractor: Extractor = {
       );
     }
 
-    const segments = records
-      .map((record, index) => ({
-        text: record.raw.replace(/[\r\n]+$/, ''),
+    const segments = rows
+      .map((row, index) => ({
+        text: row.raw,
         location: { kind: 'csv' as const, rowStart: index + 1, rowEnd: index + 1 },
       }))
       .filter((segment) => segment.text.trim() !== '');

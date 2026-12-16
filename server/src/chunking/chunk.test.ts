@@ -20,10 +20,10 @@ function chunk(segments: Segment[], maxCharacters: number, context: string | nul
 }
 
 describe('chunkDocument', () => {
-  it('joins neighbouring lines up to the limit and covers them with one location', () => {
-    const chunks = chunk([line(1, 'aaaa'), line(3, 'bbbb'), line(4, 'cccc')], 9);
+  it('joins neighbouring lines up to the limit, keeping blank lines between them', () => {
+    const chunks = chunk([line(1, 'aaaa'), line(3, 'bbbb'), line(4, 'cccc')], 10);
     expect(chunks.map(({ text, location }) => [text, location])).toEqual([
-      ['aaaa\nbbbb', { kind: 'text', lineStart: 1, lineEnd: 3 }],
+      ['aaaa\n\nbbbb', { kind: 'text', lineStart: 1, lineEnd: 3 }],
       ['cccc', { kind: 'text', lineStart: 4, lineEnd: 4 }],
     ]);
   });

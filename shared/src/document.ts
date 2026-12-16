@@ -23,6 +23,22 @@ export const chunkLocationSchema = z
   );
 export type ChunkLocation = z.infer<typeof chunkLocationSchema>;
 
+/** For example "page 2", "line 9" or "rows 2-14". */
+export function formatLocation(location: ChunkLocation): string {
+  const range = (name: string, start: number, end: number) =>
+    start === end ? `${name} ${start}` : `${name}s ${start}-${end}`;
+  switch (location.kind) {
+    case 'pdf':
+      return `page ${location.page}`;
+    case 'csv':
+      return range('row', location.rowStart, location.rowEnd);
+    case 'text':
+      return range('line', location.lineStart, location.lineEnd);
+    case 'image':
+      return 'image';
+  }
+}
+
 export const chunkSchema = z.object({
   id: z.string().min(1),
   documentId: z.string().min(1),

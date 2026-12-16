@@ -39,6 +39,8 @@ const statements = [
     findings jsonb NOT NULL DEFAULT '[]',
     created_at timestamptz NOT NULL DEFAULT now()
   )`,
+  `ALTER TABLE analyses
+     ADD COLUMN IF NOT EXISTS rejected_findings integer NOT NULL DEFAULT 0`,
   `CREATE INDEX IF NOT EXISTS analyses_created ON analyses (created_at)`,
 
   `CREATE TABLE IF NOT EXISTS analysis_documents (
