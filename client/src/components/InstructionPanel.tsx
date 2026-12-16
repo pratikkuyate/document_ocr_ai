@@ -65,19 +65,17 @@ export function InstructionPanel(props: Props) {
         {providers.length > 1 && (
           <fieldset>
             <legend>Analyse with</legend>
-            <div className="choices">
-              {providers.map((name) => (
-                <label key={name} className="choice">
-                  <input
-                    type="radio"
-                    name="provider"
-                    checked={provider === name}
-                    onChange={() => props.onChooseProvider(name)}
-                  />
-                  {CHOICES[name]}
-                </label>
-              ))}
-            </div>
+            {providers.map((name) => (
+              <label key={name} className="choice">
+                <input
+                  type="radio"
+                  name="provider"
+                  checked={provider === name}
+                  onChange={() => props.onChooseProvider(name)}
+                />
+                {CHOICES[name]}
+              </label>
+            ))}
           </fieldset>
         )}
         <div className="submit-row">

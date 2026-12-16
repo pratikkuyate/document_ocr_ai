@@ -120,10 +120,7 @@ How it keeps results traceable:
 - OCR for images, done on the server without an outside service. The text is
   labelled "Read by OCR, please check" with a confidence score.
 - Selecting documents, and a free instruction with examples.
-- A summary, discrepancies, missing information, insights and a comparison table,
-  with the number of each at the top.
-- Short animations that show progress. They are off for people who asked their
-  device for less movement.
+- A summary, discrepancies, missing information, insights and a comparison table.
 - Charts of amounts that differ between documents, and of values over months,
   quarters or years. Code draws them from verified facts, not the AI. Choosing a
   bar shows its source.

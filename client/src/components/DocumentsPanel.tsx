@@ -1,8 +1,6 @@
 import type { Document, Limits } from '@workbench/shared';
 import { useId, type ChangeEvent } from 'react';
-import { guessKind } from '../fileKind';
 import { describeOcr } from '../results';
-import { FileBadge } from './Art';
 
 /** A file that is being sent, or that the server refused. */
 export interface PendingUpload {
@@ -36,7 +34,7 @@ export function DocumentsPanel(props: Props) {
   }
 
   return (
-    <section className="panel documents-panel" aria-labelledby="documents-heading">
+    <section className="panel" aria-labelledby="documents-heading">
       <h2 id="documents-heading">1. Documents</h2>
       <div className="file-picker">
         <input
@@ -63,14 +61,7 @@ export function DocumentsPanel(props: Props) {
       )}
 
       {documents.length === 0 && uploads.length === 0 ? (
-        <div className="documents-empty">
-          <div className="badges">
-            <FileBadge kind="pdf" />
-            <FileBadge kind="csv" />
-            <FileBadge kind="image" />
-          </div>
-          <p className="empty">No documents yet. Add two or more to compare them.</p>
-        </div>
+        <p className="empty">No documents yet. Add two or more to compare them.</p>
       ) : (
         <ul className="documents" aria-live="polite">
           {documents.map((document) => (
@@ -82,9 +73,8 @@ export function DocumentsPanel(props: Props) {
             />
           ))}
           {uploads.map(({ key, filename, error }) => (
-            <li key={key} className={error ? 'failed' : 'uploading'}>
+            <li key={key} className={error ? 'failed' : undefined}>
               <div className="document-row">
-                <FileBadge kind={guessKind(filename)} />
                 <span className="filename">{filename}</span>
                 <span className={`tag ${error ? 'bad' : 'neutral'}`}>
                   {error ? 'Not uploaded' : 'Uploading…'}
@@ -123,7 +113,6 @@ function DocumentItem({ document, selected, onToggle }: ItemProps) {
   return (
     <li className={ready ? undefined : 'failed'}>
       <div className="document-row">
-        <FileBadge kind={document.fileType} />
         {ready ? (
           <label className="filename">
             <input

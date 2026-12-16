@@ -23,11 +23,7 @@ export function Results({ analysis }: Props) {
   const [source, setSource] = useState<Source | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   // Moves keyboard and screen reader users to the new results.
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true });
-    // Focus alone can leave the results at the bottom edge of a small screen.
-    heading.current?.scrollIntoView({ block: 'start' });
-  }, [analysis.id]);
+  useEffect(() => heading.current?.focus(), [analysis.id]);
 
   const failed = analysis.documents.filter((document) => document.status === 'failed');
   const partial = partlyRead(analysis);
@@ -81,8 +77,6 @@ export function Results({ analysis }: Props) {
         </div>
       )}
 
-      {analysis.status === 'completed' && <Overview analysis={analysis} />}
-
       {analysis.status === 'completed' && (
         <section className="panel interpretation" aria-labelledby="interpretation-heading">
           <h3 id="interpretation-heading">AI interpretation</h3>
@@ -129,34 +123,6 @@ export function Results({ analysis }: Props) {
 
       {source && <SourceDialog source={source} onClose={() => setSource(null)} />}
     </section>
-  );
-}
-
-/** The numbers at a glance. Each one leads to its part of the results. */
-function Overview({ analysis }: Props) {
-  const matching = analysis.comparison.filter(({ agreement }) => agreement === 'match').length;
-  const items = [
-    ...FINDING_SECTIONS.map(({ kind, title }) => ({
-      kind,
-      title,
-      count: findingsOf(analysis, kind).length,
-      target: `${kind}-heading`,
-    })),
-    // Without a table there is nothing to lead to.
-    ...(analysis.comparison.length > 0
-      ? [{ kind: 'match', title: 'Matching fields', count: matching, target: 'facts-heading' }]
-      : []),
-  ];
-  return (
-    <ul className="overview" aria-label="Overview">
-      {items.map(({ kind, title, count, target }, index) => (
-        <li key={kind} className={kind} style={{ animationDelay: `${150 + index * 90}ms` }}>
-          <a href={`#${target}`}>
-            <strong>{count}</strong> {title}
-          </a>
-        </li>
-      ))}
-    </ul>
   );
 }
 

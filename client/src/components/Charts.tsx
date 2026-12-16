@@ -10,7 +10,6 @@ import {
   type Point,
 } from '../charts';
 import { describeOcr, type Source } from '../results';
-import { useSeen } from '../useSeen';
 
 interface Props {
   analysis: Analysis;
@@ -20,17 +19,12 @@ interface Props {
 /** Shows nothing when there are no amounts worth drawing. */
 export function Charts({ analysis, onShowSource }: Props) {
   const { charts, omitted } = useMemo(() => findCharts(analysis), [analysis]);
-  const [section, seen] = useSeen<HTMLElement>();
   if (charts.length === 0) return null;
 
   const showSource = ({ fact, filename, ocrConfidence }: Point) =>
     onShowSource({ filename, ocrConfidence, citation: fact });
   return (
-    <section
-      ref={section}
-      className={seen ? 'panel charts-panel seen' : 'panel charts-panel'}
-      aria-labelledby="charts-heading"
-    >
+    <section className="panel" aria-labelledby="charts-heading">
       <h3 id="charts-heading">Charts</h3>
       <p className="hint">
         Drawn from the extracted facts below, not by the AI. Choose a bar to see its source.
