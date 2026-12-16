@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getHealth } from './api';
+import { listDocuments, messageOf, RequestError, uploadDocument } from './api';
+
+const LIST = {
+  documents: [],
+  limits: { maxFileSizeBytes: 1, maxFilesPerUpload: 1, retentionHours: 1 },
+};
 
 function stubFetch(response: () => Promise<Response>): void {
   vi.stubGlobal('fetch', vi.fn(response));
@@ -7,28 +12,39 @@ function stubFetch(response: () => Promise<Response>): void {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('getHealth', () => {
-  it('returns a valid response', async () => {
-    stubFetch(async () => Response.json({ status: 'ok' }));
-    await expect(getHealth()).resolves.toEqual({ status: 'ok' });
+describe('requests', () => {
+  it('return a valid response', async () => {
+    stubFetch(async () => Response.json(LIST));
+    await expect(listDocuments()).resolves.toEqual(LIST);
   });
 
-  it('rejects a response that does not match the shared schema', async () => {
-    stubFetch(async () => Response.json({ status: 'fine' }));
-    await expect(getHealth()).rejects.toThrow(/does not understand/);
+  it('refuse a response that does not match the shared schema', async () => {
+    stubFetch(async () => Response.json({ documents: 'none' }));
+    await expect(listDocuments()).rejects.toThrow(/does not understand/);
   });
 
-  it('shows the message from an API error', async () => {
-    stubFetch(async () =>
-      Response.json({ error: { code: 'x', message: 'Try later.' } }, { status: 503 }),
-    );
-    await expect(getHealth()).rejects.toThrow('Try later.');
+  it('pass on the message and status of an API error', async () => {
+    const body = { error: { code: 'x', message: 'Try later.' } };
+    stubFetch(async () => Response.json(body, { status: 503 }));
+    await expect(listDocuments()).rejects.toEqual(new RequestError('Try later.', 503));
   });
 
-  it('explains when the server cannot be reached', async () => {
+  it('explain when the server cannot be reached', async () => {
     stubFetch(async () => Promise.reject(new TypeError('fetch failed')));
-    await expect(getHealth()).rejects.toThrow(/Could not reach the server/);
-    stubFetch(async () => new Response('', { status: 502 }));
-    await expect(getHealth()).rejects.toThrow(/Could not reach the server/);
+    await expect(listDocuments()).rejects.toThrow(/Could not reach the server/);
+    stubFetch(async () => new Response('<html>', { status: 502 }));
+    await expect(listDocuments()).rejects.toThrow(/Could not reach the server/);
+  });
+
+  it('explain when the host refuses a large upload before it reaches the API', async () => {
+    stubFetch(async () => new Response('Too large', { status: 413 }));
+    await expect(uploadDocument(new File(['x'], 'a.txt'))).rejects.toThrow('too large');
+  });
+});
+
+describe('messageOf', () => {
+  it('only shows messages written for users', () => {
+    expect(messageOf(new RequestError('Clear message.'))).toBe('Clear message.');
+    expect(messageOf(new TypeError('x is undefined'))).not.toContain('undefined');
   });
 });

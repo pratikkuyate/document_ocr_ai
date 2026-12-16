@@ -72,7 +72,17 @@ export const documentSchema = z.object({
 });
 export type Document = z.infer<typeof documentSchema>;
 
-export const documentListResponseSchema = z.object({ documents: z.array(documentSchema) });
+export const limitsSchema = z.object({
+  maxFileSizeBytes: z.number().positive(),
+  maxFilesPerUpload: z.number().int().positive(),
+  retentionHours: z.number().int().positive(),
+});
+export type Limits = z.infer<typeof limitsSchema>;
+
+export const documentListResponseSchema = z.object({
+  documents: z.array(documentSchema),
+  limits: limitsSchema,
+});
 export type DocumentListResponse = z.infer<typeof documentListResponseSchema>;
 
 /** One result per uploaded file, in upload order. A rejected file is not stored. */

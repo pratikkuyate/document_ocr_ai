@@ -1,8 +1,30 @@
 :root {
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ink: #17232e;
+  --muted: #526170;
+  --line: #cfd7de;
+  --page: #eef1f4;
+  --surface: #ffffff;
+  --accent: #0b5566;
+  --accent-dark: #073f4c;
+  --good: #1d5c36;
+  --good-bg: #e6f3ea;
+  --bad: #94231b;
+  --bad-bg: #fbe9e7;
+  --warn: #6d4a00;
+  --warn-bg: #fdf3d9;
+  --neutral-bg: #e6ebef;
+
+  color-scheme: light;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   line-height: 1.5;
-  color: #1c2430;
-  background: #f6f7f9;
+  color: var(--ink);
+  background: var(--page);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
@@ -10,31 +32,530 @@ body {
 }
 
 main {
-  max-width: 64rem;
+  max-width: 76rem;
   margin: 0 auto;
-  padding: 2rem 1rem;
+  padding: 2rem 1rem 4rem;
 }
 
-.server-status {
-  display: inline-block;
-  padding: 0.25rem 0.75rem;
-  border: 1px solid #c5ccd6;
-  border-radius: 0.375rem;
-  background: #fff;
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+dl,
+dd,
+blockquote {
+  margin: 0;
+  padding: 0;
 }
 
-.server-status.connected {
-  border-color: #2c7a4b;
-  color: #1d5c36;
+ul {
+  list-style: none;
 }
 
-.server-status.error {
-  border-color: #b3261e;
-  color: #8c1d18;
+h1 {
+  font-size: 1.6rem;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: 1.2rem;
+}
+
+h3 {
+  font-size: 1.1rem;
+}
+
+h4 {
+  margin-top: 1.5rem;
+  font-size: 1rem;
+}
+
+button,
+textarea {
+  font: inherit;
+  color: inherit;
 }
 
 button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible,
+.file-picker input:focus-visible + label {
+  outline: 3px solid #e09b1a;
+  outline-offset: 2px;
+}
+
+h2:focus {
+  outline: none;
+}
+
+/* Layout */
+
+.page-header {
+  margin-bottom: 1.5rem;
+}
+
+.page-header p,
+.hint,
+.count {
+  color: var(--muted);
+}
+
+.hint {
+  font-size: 0.9rem;
+}
+
+.steps {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+@media (min-width: 56rem) {
+  .steps {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.panel {
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+}
+
+.empty {
+  color: var(--muted);
+}
+
+.busy {
+  border-left: 4px solid var(--accent);
+}
+
+/* Buttons, tags and messages */
+
+.button {
+  display: inline-block;
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.375rem;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--accent-dark);
+}
+
+.button.secondary {
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.button.secondary:hover {
+  background: var(--neutral-bg);
+}
+
+.button:disabled,
+.file-picker input:disabled + .button {
+  border-color: var(--line);
+  background: var(--neutral-bg);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.tag {
+  flex: none;
+  padding: 0.1rem 0.5rem;
+  border-radius: 1rem;
+  background: var(--neutral-bg);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tag.good,
+.tag.match {
+  background: var(--good-bg);
+  color: var(--good);
+}
+
+.tag.bad,
+.tag.different {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+.tag.missing {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.message {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid currentColor;
+  border-radius: 0.25rem;
+}
+
+.message .button {
+  margin-top: 0.75rem;
+}
+
+.message.good {
+  background: var(--good-bg);
+  color: var(--good);
+}
+
+.message.error {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+.message.warning {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.message li {
+  overflow-wrap: anywhere;
+}
+
+/* 1. Documents */
+
+.file-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 1rem 0;
+}
+
+/* Hidden from view but still usable with a keyboard and a screen reader. */
+.file-picker input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.file-picker .hint {
+  flex: 1 1 16rem;
+}
+
+.documents li {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.document-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.filename {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.filename input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0 0.6rem 0 0;
+  vertical-align: -0.15rem;
+  accent-color: var(--accent);
+}
+
+.detail {
+  font-size: 0.9rem;
+  color: var(--warn);
+}
+
+.failed .detail {
+  color: var(--bad);
+}
+
+/* 2. Instruction */
+
+form label {
   display: block;
-  padding: 0.5rem 1rem;
-  font: inherit;
+  margin: 1rem 0 0.35rem;
+  font-weight: 600;
+}
+
+textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #8494a1;
+  border-radius: 0.375rem;
+  background: var(--surface);
+  resize: vertical;
+}
+
+.examples {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.35rem 0 1.25rem;
+}
+
+.examples button {
+  width: 100%;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--page);
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.examples button:hover {
+  border-color: var(--accent);
+}
+
+.submit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Results */
+
+.results {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+/* Lets wide tables scroll inside their panel instead of widening the page. */
+.results > * {
+  min-width: 0;
+}
+
+.results > .message {
+  margin: 0;
+}
+
+.results-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.results-header > div:first-child {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.instruction {
+  overflow-wrap: anywhere;
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.interpretation {
+  border-left: 4px solid var(--accent);
+}
+
+.summary {
+  max-width: 75ch;
+  margin-top: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.count {
+  font-weight: 400;
+}
+
+.findings > li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.findings > li > p:first-child {
+  max-width: 85ch;
+}
+
+.citations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.citations li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.citations button {
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: var(--page);
+  color: var(--accent);
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.citations button:hover {
+  border-color: var(--accent);
+}
+
+/* Comparison table */
+
+.table-scroll {
+  margin-top: 1rem;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  min-width: 9rem;
+  max-width: 24rem;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+thead th {
+  background: var(--page);
+  font-size: 0.9rem;
+}
+
+tbody th {
+  font-weight: 600;
+  /* Never splits an ordinary word to save space. */
+  overflow-wrap: break-word;
+}
+
+.fact + .fact {
+  margin-top: 0.5rem;
+}
+
+.value {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: #9fb0bd;
+  text-underline-offset: 0.2em;
+}
+
+.value:hover {
+  color: var(--accent);
+  text-decoration-color: currentColor;
+}
+
+.location {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.not-found {
+  color: var(--muted);
+}
+
+.scroll-hint {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .scroll-hint {
+    display: block;
+  }
+
+  th,
+  td {
+    min-width: 8.5rem;
+    padding: 0.5rem 0.4rem;
+  }
+
+  /* Narrow first columns, so that the first values are already in view. */
+  th:first-child,
+  td:nth-child(2),
+  th:nth-child(2) {
+    min-width: 5.5rem;
+  }
+
+  td .tag {
+    display: inline-block;
+    border-radius: 0.5rem;
+    white-space: normal;
+  }
+}
+
+/* Source window */
+
+dialog {
+  width: min(36rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  color: inherit;
+  box-shadow: 0 1rem 3rem rgb(23 35 46 / 35%);
+}
+
+dialog::backdrop {
+  background: rgb(23 35 46 / 55%);
+}
+
+.dialog-body {
+  padding: 1.5rem;
+}
+
+dt {
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+dd {
+  overflow-wrap: anywhere;
+}
+
+blockquote {
+  padding: 0.6rem 0.9rem;
+  border-left: 3px solid var(--accent);
+  background: var(--page);
+  white-space: pre-wrap;
 }

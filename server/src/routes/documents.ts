@@ -13,8 +13,10 @@ export function documentsRouter(db: Database, config: Config): Router {
 
   router.get('/documents', async (req, res) => {
     const ownerId = identifyVisitor(req, res, config);
+    const { maxFileSizeBytes, maxFilesPerUpload, retentionHours } = config;
     const body: DocumentListResponse = {
-      documents: await listDocuments(db, ownerId, config.retentionHours),
+      documents: await listDocuments(db, ownerId, retentionHours),
+      limits: { maxFileSizeBytes, maxFilesPerUpload, retentionHours },
     };
     res.json(body);
   });
