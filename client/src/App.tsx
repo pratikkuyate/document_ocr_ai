@@ -14,6 +14,7 @@ import {
   RequestError,
   uploadDocument,
 } from './api';
+import { ComparePages, ReadingPages } from './components/Art';
 import { DocumentsPanel, type PendingUpload } from './components/DocumentsPanel';
 import { InstructionPanel } from './components/InstructionPanel';
 import { Results } from './components/Results';
@@ -142,65 +143,82 @@ export function App() {
   }
 
   return (
-    <main>
+    <>
       <header className="page-header">
-        <h1>Multi-Document Intelligence Workbench</h1>
-        <p>Compare several documents and trace every finding back to its source.</p>
-      </header>
-
-      {loading.state === 'loading' && <p role="status">Loading…</p>}
-      {loading.state === 'error' && (
-        <div role="alert" className="message error">
-          <p>{loading.message}</p>
-          <button type="button" className="button" onClick={() => void load()}>
-            Try again
-          </button>
-        </div>
-      )}
-      {loading.state === 'ready' && (
-        <>
-          <div className="steps">
-            <DocumentsPanel
-              documents={documents}
-              uploads={uploads}
-              limits={loading.limits}
-              selectedIds={selectedIds}
-              uploading={uploading}
-              notice={notice}
-              onUpload={(files) => void upload(files, loading.limits)}
-              onToggle={toggle}
-              onDismiss={(key) => setUploads((current) => current.filter((item) => item.key !== key))}
-            />
-            <InstructionPanel
-              instruction={instruction}
-              provider={provider}
-              providers={loading.providers}
-              selectedCount={selectedIds.size}
-              analysing={analysing}
-              onChange={setInstruction}
-              onChooseProvider={setProvider}
-              onSubmit={() => void analyse()}
-            />
+        <div className="page-header-content">
+          <div>
+            <h1>Multi-Document Intelligence Workbench</h1>
+            <p>Compare several documents and trace every finding back to its source.</p>
           </div>
-          <div role="status">
-            {analysing && (
-              <p className="panel busy">
-                Reading the documents and comparing them…{' '}
-                {provider === 'gemini' && 'This can take a minute or two.'}
+          <ComparePages />
+        </div>
+      </header>
+      <main>
+        {loading.state === 'loading' && (
+          <p role="status" className="panel">
+            Loading…
+          </p>
+        )}
+        {loading.state === 'error' && (
+          <div role="alert" className="message error">
+            <p>{loading.message}</p>
+            <button type="button" className="button" onClick={() => void load()}>
+              Try again
+            </button>
+          </div>
+        )}
+        {loading.state === 'ready' && (
+          <>
+            <div className="steps">
+              <DocumentsPanel
+                documents={documents}
+                uploads={uploads}
+                limits={loading.limits}
+                selectedIds={selectedIds}
+                uploading={uploading}
+                notice={notice}
+                onUpload={(files) => void upload(files, loading.limits)}
+                onToggle={toggle}
+                onDismiss={(key) => setUploads((current) => current.filter((item) => item.key !== key))}
+              />
+              <InstructionPanel
+                instruction={instruction}
+                provider={provider}
+                providers={loading.providers}
+                selectedCount={selectedIds.size}
+                analysing={analysing}
+                onChange={setInstruction}
+                onChooseProvider={setProvider}
+                onSubmit={() => void analyse()}
+              />
+            </div>
+            <div role="status">
+              {analysing && (
+                <div className="panel busy">
+                  <ReadingPages
+                    kinds={documents
+                      .filter(({ id }) => selectedIds.has(id))
+                      .map(({ fileType }) => fileType)}
+                  />
+                  <p>
+                    Reading the documents and comparing them…{' '}
+                    {provider === 'gemini' && 'This can take a minute or two.'}
+                  </p>
+                </div>
+              )}
+            </div>
+            {analysisError && (
+              <p role="alert" className="message error">
+                {analysisError}
               </p>
             )}
-          </div>
-          {analysisError && (
-            <p role="alert" className="message error">
-              {analysisError}
-            </p>
-          )}
-          {analysis && <Results analysis={analysis} />}
-          {!analysis && !analysing && !analysisError && (
-            <p className="panel empty">Results will appear here.</p>
-          )}
-        </>
-      )}
-    </main>
+            {analysis && <Results analysis={analysis} />}
+            {!analysis && !analysing && !analysisError && (
+              <p className="panel empty results-empty">Results will appear here.</p>
+            )}
+          </>
+        )}
+      </main>
+    </>
   );
 }

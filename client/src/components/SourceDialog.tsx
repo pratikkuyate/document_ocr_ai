@@ -35,7 +35,9 @@ export function SourceDialog({ source, onClose }: Props) {
           <dd>{formatLocation(citation.location)}</dd>
           <dt>Quote</dt>
           <dd>
-            <blockquote>{citation.quote}</blockquote>
+            <blockquote>
+              {citation.verified ? <mark>{citation.quote}</mark> : citation.quote}
+            </blockquote>
           </dd>
         </dl>
         {ocrConfidence !== null && (

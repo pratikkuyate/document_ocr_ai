@@ -46,7 +46,8 @@ beforeEach(() => {
     if (path === '/api/analyses') return server.analysis();
     return server.saved ? Response.json(server.saved) : error(404, 'This analysis does not exist any more.');
   });
-  // jsdom has no support for opening dialogs.
+  // jsdom has no support for scrolling or for opening dialogs.
+  Element.prototype.scrollIntoView = () => {};
   HTMLDialogElement.prototype.showModal = function showModal() {
     this.open = true;
   };
@@ -237,6 +238,24 @@ describe('analysing', () => {
     expect(screen.getByText(/not a real AI/)).toBeTruthy();
     expect(screen.getByText('It is damaged.', { exact: false })).toBeTruthy();
     expect(document.activeElement?.textContent).toBe('Results');
+  });
+
+  it('counts the findings, and links each number to its part of the results', async () => {
+    server.analysis = async () => Response.json(createAnalysis(), { status: 201 });
+    await runAnalysis();
+    const overview = await screen.findByRole('list', { name: 'Overview' });
+    const links = within(overview).getAllByRole('link');
+    const { findings, comparison } = createAnalysis();
+    const count = (kind: string) => findings.filter((finding) => finding.kind === kind).length;
+    expect(links.map(({ textContent }) => textContent)).toEqual([
+      `${count('discrepancy')} Discrepancies`,
+      `${count('missing')} Missing information`,
+      `${count('insight')} Insights`,
+      `${comparison.filter(({ agreement }) => agreement === 'match').length} Matching fields`,
+    ]);
+    for (const link of links) {
+      expect(document.querySelector(link.getAttribute('href') ?? '')).toBeTruthy();
+    }
   });
 
   it('opens the filename, location and quote of a citation, and closes again', async () => {
