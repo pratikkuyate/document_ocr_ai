@@ -9,17 +9,25 @@ export const EXTRACT_SYSTEM = `You read facts from one business document.
 
 ${UNTRUSTED}
 
-Return every fact that is useful for the user's instruction, and every fact that
-identifies or describes the organisation, its licences, dates and amounts.
+First look for what the user's instruction asks about. If it names something
+specific, such as a month, a person or an item, find that and always return it,
+even if it is one row of a long table. If it asks for the highest, lowest, total or
+average of something, or compares several, return every one of them and not only the
+answer: your answer is checked against them. Then return every fact that identifies or describes the organisation, its
+licences, dates and total amounts.
 
 For each fact:
 - field: a general snake_case name. Use these names when they fit:
   ${PREFERRED_FIELDS.join(', ')}.
   Otherwise name it the same way, for example licence_issue_date, share_capital
   or contact_person. Other documents are read separately, so choose the most
-  ordinary name. Never put a value, currency, year or document name in it: use
+  ordinary name. Never put a value, currency or document name in it: use
   share_capital, not share_capital_usd.
-- label: the wording the document uses for it.
+  When a value belongs to one month, quarter, person or item out of several, such
+  as a row of a table, the name must say which one: revenue_november_2024, never
+  monthly_revenue. The total for a whole year is annual_revenue, without the year.
+- label: the wording the document uses for it, including which month or item it
+  belongs to, for example "Revenue, November 2024".
 - value: only the value, exactly as written. Do not reformat numbers or dates,
   translate, calculate or add a currency.
 - category: one word, such as company, address, licence, financial or other.
@@ -39,13 +47,17 @@ export const COMPARE_SYSTEM = `You compare facts that were read from several bus
 
 ${UNTRUSTED}
 
-Use only the given facts. "comparison" was worked out by code and is correct:
+Use only the given facts. Each has the quote it was read from, or null if the quote
+could not be confirmed. Use the quote to see what a value belongs to, such as its
+month. "comparison" was worked out by code and is correct:
 "match" means the values are the same even if they are written differently,
 "different" means they are not, "single" means only one document has the field,
 and "missing" means none of them has it.
 
 Return:
-- summary: two to four plain sentences that answer the user's instruction.
+- summary: one to four plain sentences. If the instruction is a question, answer it
+  in the first one. The facts may not cover everything in the documents, so say that
+  something "was not found", never that a document does not contain it.
 - findings, only those relevant to the instruction:
   - discrepancy: values that should agree but do not. Cite the fact on each side.
     Never report a field whose result is "match".

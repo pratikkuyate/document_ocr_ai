@@ -169,7 +169,7 @@ describe('extractFacts', () => {
 });
 
 describe('analyse', () => {
-  it('uses separate calls per document, and compares facts without the text', async () => {
+  it('uses separate calls per document, and compares facts without the rest of the text', async () => {
     const extractInputs: ExtractFactsInput[] = [];
     const compareInputs: CompareFactsInput[] = [];
     const base = fakeProvider();
@@ -179,7 +179,7 @@ describe('analyse', () => {
         const [first] = input.chunks;
         return {
           facts: [
-            { field: 'company_name', label: 'Name', value: first?.text.split('|')[0], category: 'x', chunkId: first?.id, quote: first?.text },
+            { field: 'company_name', label: 'Name', value: first?.text.split('|')[0], category: 'x', chunkId: first?.id, quote: first?.text.split('|')[0] },
           ],
         };
       },
@@ -199,6 +199,30 @@ describe('analyse', () => {
     expect(compareInputs).toHaveLength(1);
     expect(JSON.stringify(compareInputs)).not.toContain('private text');
     expect(result).toMatchObject({ status: 'completed', findings: [{ kind: 'discrepancy' }] });
+  });
+
+  it('gives the comparison the quote of a verified fact, so that it can see the month', async () => {
+    const compareInputs: CompareFactsInput[] = [];
+    const base = fakeProvider();
+    const row = { field: 'revenue', label: 'Revenue', category: 'financial', chunkId: 'c1' };
+    const provider = fakeProvider({
+      extractFacts: async () => ({
+        facts: [
+          { ...row, value: '421500', quote: 'November 2024,421500' },
+          { ...row, value: '999', quote: 'December 2024,999' },
+        ],
+      }),
+      compareFacts: (input) => {
+        compareInputs.push(input);
+        return base.compareFacts(input);
+      },
+    });
+    await analyse(provider, 'November?', [selected('a', 'November 2024,421500')]);
+    // The second quote is invented, so it is not passed on.
+    expect(compareInputs[0]?.facts.map(({ value, quote }) => [value, quote])).toEqual([
+      ['421500', 'November 2024,421500'],
+      ['999', null],
+    ]);
   });
 
   it('continues when one document cannot be analysed and reports why', async () => {
@@ -245,7 +269,7 @@ describe('analyse', () => {
 
   it('fails clearly when there is nothing to compare', async () => {
     const noFacts = fakeProvider({ extractFacts: async () => ({ facts: [] }) });
-    expect((await analyse(noFacts, 'x', [selected('a', 'x')])).error).toMatch(/No facts/);
+    expect((await analyse(noFacts, 'x', [selected('a', 'x')])).error).toMatch(/Nothing that answers/);
     expect((await analyse(fakeProvider(), 'x', [selected('a', '', 'bad')])).error).toMatch(/None of/);
   });
 });

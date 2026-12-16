@@ -40,7 +40,7 @@ export async function analyse(
     return { ...result, status: 'failed', error: 'None of the selected documents could be analysed.' };
   }
   if (facts.length === 0) {
-    return { ...result, status: 'failed', error: 'No facts were found in the selected documents.' };
+    return { ...result, status: 'failed', error: 'Nothing that answers this instruction was found in the selected documents.' };
   }
 
   const factsById = new Map<string, Fact>(facts.map((fact, index) => [`f${index + 1}`, fact]));
@@ -49,12 +49,13 @@ export async function analyse(
   const input = {
     instruction,
     documents: checked.map(({ documentId, filename }) => ({ id: shortId(documentId), filename })),
-    facts: Array.from(factsById, ([id, { documentId, field, label, value }]) => ({
+    facts: Array.from(factsById, ([id, { documentId, field, label, value, quote, verified }]) => ({
       id,
       documentId: shortId(documentId),
       field,
       label,
       value,
+      quote: verified ? quote : null,
     })),
     comparison: result.comparison,
   };

@@ -10,9 +10,11 @@ export interface ExtractFactsInput {
 export interface NumberedFact extends Pick<Fact, 'documentId' | 'field' | 'label' | 'value'> {
   /** Short id that findings use to say which facts they are based on. */
   id: string;
+  /** Shows what the value belongs to, such as its month. Null if it was not verified. */
+  quote: string | null;
 }
 
-/** Stage 2: the facts of every document. It never includes the document text. */
+/** Stage 2: the facts of every document, and no other text from the documents. */
 export interface CompareFactsInput {
   instruction: string;
   documents: { id: string; filename: string }[];

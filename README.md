@@ -69,7 +69,7 @@ upload ─► check type and content ─► extract text ─► split into chunk
 
 analyse ─► stage 1: facts from each document, in separate AI calls
         ─► server checks every quote and compares the values
-        ─► stage 2: the AI describes findings, and sees only the facts
+        ─► stage 2: the AI describes findings, and sees only facts and quotes
         ─► server rejects findings that the facts do not support
 ```
 
@@ -141,8 +141,10 @@ Postgres server, photos of real documents, and many users at once.
 
 ## Known limitations
 
-- **Demo mode does not understand text.** It reads `Label: value` lines and CSV
+- **Demo mode does not understand text** and cannot answer questions. It reads `Label: value` lines and CSV
   cells with a known label. It uses the instruction only to pick out known fields.
+- **Answers come only from the extracted facts.** If the first stage misses
+  something, the summary can say it "was not found" although a document has it.
 - **Gemini's answers vary.** It may leave out minor facts in one run and include
   them in the next. Its free tier is often busy, so an analysis can take from a
   few seconds to a minute or more, or fail with a message.

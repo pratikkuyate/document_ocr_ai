@@ -11,7 +11,7 @@ const extractInput: ExtractFactsInput = {
 const compareInput: CompareFactsInput = {
   instruction: 'Compare the names',
   documents: [{ id: 'd1', filename: 'a.txt' }],
-  facts: [{ id: 'f1', documentId: 'd1', field: 'company_name', label: 'Name', value: 'Acme' }],
+  facts: [{ id: 'f1', documentId: 'd1', field: 'company_name', label: 'Name', value: 'Acme', quote: 'Acme' }],
   comparison: [{ field: 'company_name', label: 'Company name', agreement: 'single' }],
 };
 

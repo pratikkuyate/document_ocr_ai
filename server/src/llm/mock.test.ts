@@ -62,6 +62,7 @@ describe('mock comparison', () => {
     field,
     label: field,
     value,
+    quote: value,
   });
 
   async function compare(instruction: string) {
@@ -75,7 +76,6 @@ describe('mock comparison', () => {
       ...f,
       category: 'x',
       chunkId: 'c',
-      quote: 'q',
       verified: true,
       location: { kind: 'image' as const },
     }));
