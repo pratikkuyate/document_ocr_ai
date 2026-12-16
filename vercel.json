@@ -1,17 +1,29 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null,
   "regions": ["cle1"],
-  "buildCommand": "npm run typecheck && npm run build && npm run build:vercel",
-  "outputDirectory": "client/dist",
-  "functions": {
-    "api/index.js": {
-      "maxDuration": 300,
-      "includeFiles": "node_modules/{@tesseract.js-data/eng/4.0.0_best_int/**,tesseract.js-core/tesseract-core*-lstm*,tesseract.js/src/**}",
-      "excludeFiles": "node_modules/{@electric-sql,@tesseract.js-data/eng/4.0.0}/**"
+  "services": {
+    "client": {
+      "root": "client",
+      "framework": "vite",
+      "buildCommand": "npm run typecheck && npm run build"
+    },
+    "server": {
+      "root": "server",
+      "framework": "express",
+      "entrypoint": "src/vercel.ts",
+      "buildCommand": "npm run typecheck",
+      "functions": {
+        "src/vercel.ts": {
+          "maxDuration": 300,
+          "includeFiles": "node_modules/{@tesseract.js-data/eng/{package.json,4.0.0_best_int/**},tesseract.js-core/*.wasm,tesseract.js/src/**}"
+        }
+      }
     }
   },
-  "rewrites": [{ "source": "/api/(.*)", "destination": "/api" }],
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "server" } },
+    { "source": "/(.*)", "destination": { "service": "client" } }
+  ],
   "headers": [
     {
       "source": "/(.*)",

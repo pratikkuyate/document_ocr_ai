@@ -15,7 +15,6 @@
     "typecheck": "npm run typecheck --workspaces && tsc -p samples/tsconfig.json",
     "test": "vitest run",
     "build": "npm run build -w client",
-    "build:vercel": "npm run build:vercel -w server",
     "samples": "tsx samples/generate.ts"
   },
   "devDependencies": {
