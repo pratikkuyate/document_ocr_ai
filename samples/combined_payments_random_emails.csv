@@ -1,0 +1,20 @@
+﻿Payment,Amount,Currency,Method,Customer,Date,Payment Status
+pay_UATflJgIPfI8zw,EUR 4.99,EUR,Card,user_4213660c9c@example.com,"11 Dec 2026, 02:04 AM IST",Success
+pay_UASFFguEfs0cp6,USD 9,USD,Card,user_2b0a032df8@example.com,"11 Dec 2026, 12:41 AM IST",Success
+pay_U8u5ap1fEeFn13,EUR 4.99,EUR,Card,user_c3cbd1c143@example.com,"07 Dec 2026, 02:37 AM IST",Success
+pay_U6EcACN309nxov,USD 9,USD,Card,user_4a7d712efa@example.com,"30 Nov 2026, 08:45 AM IST",Success
+pay_U4LiZjuXO08nbI,USD 9,USD,Card,user_ad3742d53c@example.com,"25 Nov 2026, 02:24 PM IST",Success
+pay_U3hPwUtGD5iyzV,USD 4,USD,Card,user_bdf0a48774@example.com,"23 Nov 2026, 10:58 PM IST",Success
+pay_U2cazwDC5LQAbJ,USD 4,USD,Card,user_aab4afb1f4@example.com,"21 Nov 2026, 05:36 AM IST",Success
+pay_U22lXwfDvqkZOP,USD 9,USD,Card,user_549be466c2@example.com,"19 Nov 2026, 06:33 PM IST",Success
+pay_U1PYPmExYcZpS1,USD 9,USD,Card,user_b43638fa4c@example.com,"18 Nov 2026, 04:12 AM IST",Success
+pay_TvfQBy0nDCipdf,USD 9,USD,Card,user_c9266a5a38@example.com,"03 Nov 2026, 03:49 PM IST",Success
+pay_TqaiXbngA0TFw1,USD 9,USD,Card,user_54db470874@example.com,"21 Oct 2026, 07:58 PM IST",Success
+pay_To9jul3bqbkScE,USD 9,USD,Card,user_b47d835cc6@example.com,"15 Oct 2026, 04:16 PM IST",Success
+pay_TZqu9PdZbd032C,INR 100,INR,UPI,user_2bf39f68a3@example.com,"09 Sep 2026, 12:45 PM IST",Success
+pay_UA1kcXYWpUY7V9,USD 4,,Card,user_141673d749@example.com,"09 Dec 2026, 10:46 PM IST",Failed
+pay_UA1jKGBtR7GzRE,USD 4,,Card,user_141673d749@example.com,"09 Dec 2026, 10:44 PM IST",Failed
+pay_U6MU4md10W1ljk,USD 4,,Wallet,user_703f323726@example.com,"30 Nov 2026, 04:27 PM IST",Failed
+pay_U4Li6aUtqNPlyR,USD 9,,Card,user_ad3742d53c@example.com,"25 Nov 2026, 02:23 PM IST",Failed
+pay_U3hP6F9B3BFAwF,USD 4,,Card,user_bdf0a48774@example.com,"23 Nov 2026, 10:57 PM IST",Failed
+pay_Tkb4JUD4HEFMGv,USD 9,,Card,user_b8ecf49fd2@example.com,"06 Oct 2026, 04:24 PM IST",Failed
