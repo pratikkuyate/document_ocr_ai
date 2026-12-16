@@ -4,7 +4,7 @@ import { listDocuments, messageOf, RequestError, uploadDocument } from './api';
 const LIST = {
   documents: [],
   limits: { maxFileSizeBytes: 1, maxFilesPerUpload: 1, retentionHours: 1 },
-  providers: ['mock'],
+  aiReady: true,
 };
 
 function stubFetch(response: () => Promise<Response>): void {

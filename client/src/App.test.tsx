@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { Analysis, Document, ProviderName, UploadResult } from '@workbench/shared';
+import type { Analysis, Document, UploadResult } from '@workbench/shared';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,7 +12,7 @@ interface FakeServer {
   uploads: Record<string, UploadResult>;
   analysis: () => Promise<Response>;
   saved: Analysis | null;
-  providers: ProviderName[];
+  aiReady: boolean;
   requests: { path: string; method: string; body: unknown }[];
 }
 
@@ -28,7 +28,7 @@ beforeEach(() => {
     uploads: {},
     analysis: async () => Response.json(createAnalysis(), { status: 201 }),
     saved: null,
-    providers: ['mock'],
+    aiReady: true,
     requests: [],
   };
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
@@ -36,7 +36,7 @@ beforeEach(() => {
     server.requests.push({ path, method, body: init?.body });
     if (path === '/api/documents' && method === 'GET') {
       const limits = { maxFileSizeBytes: 100, maxFilesPerUpload: 3, retentionHours: 24 };
-      return Response.json({ documents: server.documents, limits, providers: server.providers });
+      return Response.json({ documents: server.documents, limits, aiReady: server.aiReady });
     }
     if (path === '/api/documents' && init?.body instanceof FormData) {
       const file = init.body.get('files');
@@ -181,29 +181,24 @@ describe('analysing', () => {
     expect(analyseButton()).toHaveProperty('disabled', false);
   });
 
-  it('uses demo mode unless the user chooses Gemini, and then warns about privacy', async () => {
-    server.providers = ['mock', 'gemini'];
-    server.analysis = async () =>
-      Response.json(createAnalysis({ provider: 'gemini' }), { status: 201 });
-    const sent = () =>
-      server.requests
-        .filter(({ path }) => path === '/api/analyses')
-        .map(({ body }) => JSON.parse(String(body)).provider);
-    const user = await runAnalysis();
-    expect(sent()).toEqual(['mock']);
-    expect(screen.queryByText(/sent to Google/)).toBeNull();
-
-    await user.click(screen.getByRole('radio', { name: 'Google Gemini' }));
-    expect(screen.getByText(/text and names.*sent to Google.*confidential/s)).toBeTruthy();
-    await user.click(analyseButton());
-    expect(sent()).toEqual(['mock', 'gemini']);
+  it('always uses Gemini, offers no other choice, and warns about privacy before use', async () => {
+    render(<App />);
+    expect(await screen.findByText(/text and names.*sent to Google.*confidential/s)).toBeTruthy();
+    expect(screen.queryByRole('radio')).toBeNull();
+    cleanup();
+    await runAnalysis();
     expect(await screen.findByText(/Made with Google Gemini/)).toBeTruthy();
   });
 
-  it('offers no choice when the server only has demo mode', async () => {
+  it('explains when the server has no key for Gemini, and cannot be submitted', async () => {
+    server.aiReady = false;
+    server.documents = [createDocument('a')];
+    const user = userEvent.setup();
     render(<App />);
-    await screen.findByText(/No documents yet/);
-    expect(screen.queryByRole('radio')).toBeNull();
+    expect(await screen.findByText(/Gemini is not set up on this server/)).toBeTruthy();
+    await user.click(screen.getByRole('checkbox', { name: 'a.txt' }));
+    await user.type(screen.getByRole('textbox'), 'Compare');
+    expect((analyseButton() as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('shows progress, then labelled results with unverified facts flagged', async () => {
@@ -234,7 +229,7 @@ describe('analysing', () => {
       'a.txt',
       'b.txt',
     ]);
-    expect(screen.getByText(/not a real AI/)).toBeTruthy();
+    expect(screen.getByText(/Made with Google Gemini/)).toBeTruthy();
     expect(screen.getByText('It is damaged.', { exact: false })).toBeTruthy();
     expect(document.activeElement?.textContent).toBe('Results');
   });

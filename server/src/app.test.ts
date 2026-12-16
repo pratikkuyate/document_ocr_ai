@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from './app';
 import { loadConfig } from './config';
 import type { Database } from './db/database';
-import { createProviders } from './llm/providers';
 import { startApp, type RunningApp } from './test/http';
 
 let running: RunningApp | undefined;
@@ -16,7 +15,7 @@ const brokenDatabase: Database = {
 };
 
 async function get(path: string): Promise<Response> {
-  running = await startApp(createApp(brokenDatabase, loadConfig({}), createProviders({ gemini: undefined })));
+  running = await startApp(createApp(brokenDatabase, loadConfig({})));
   return fetch(running.url + path);
 }
 

@@ -1,11 +1,11 @@
 import type { ComparisonRow } from '@workbench/shared';
 import { toNumber } from '../analysis/values';
 import { parseRows } from '../extraction/csv';
-import type { ExtractedFact, SuggestedFinding } from './output';
-import type { CompareFactsInput, ExtractFactsInput, LlmProvider, NumberedFact } from './provider';
+import type { ExtractedFact, SuggestedFinding } from '../llm/output';
+import type { CompareFactsInput, ExtractFactsInput, LlmProvider, NumberedFact } from '../llm/provider';
 
 /**
- * A stand-in for a real AI that needs no key. It follows fixed rules, so the
+ * A stand-in for a real AI, used only by the automated tests. It follows fixed rules, so the
  * same documents always give the same result. It reads "Label: value" lines and
  * CSV cells with a known label. It does not understand other text.
  */

@@ -60,7 +60,8 @@ export const AGREEMENT_LABELS = {
 } as const;
 
 export const PROVIDER_LABELS = {
-  mock: 'Demo mode: made with fixed rules, not a real AI',
+  // Only in tests, and in results from before demo mode was removed.
+  mock: 'Made with fixed rules, not a real AI',
   gemini: 'Made with Google Gemini. AI can be wrong, so check the sources.',
 } as const;
 

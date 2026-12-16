@@ -8,8 +8,8 @@ For example, the sample files describe one invented company. The app reports tha
 its name, address and annual revenue differ between the documents, and that none
 of them gives a licence expiry date.
 
-It works without an account or an API key. **Demo mode** follows fixed rules.
-**Google Gemini** is an optional real AI.
+Google Gemini does the analysis. You need an API key for it, and the free tier is
+enough to try the app.
 
 The app runs locally. It has not been deployed yet.
 
@@ -18,12 +18,13 @@ The app runs locally. It has not been deployed yet.
 You need Node.js 22.12 or newer. It was developed and tested with Node.js 24 on
 Windows 11.
 
-```sh
-npm ci
-npm run dev
-```
+1. Run `npm ci`.
+2. Copy `.env.example` to `.env`.
+3. Get a free key at https://aistudio.google.com/apikey and put it in `.env` after
+   `GEMINI_API_KEY=`.
+4. Run `npm run dev` and open http://127.0.0.1:5173. The API runs on port 3001.
 
-Open http://127.0.0.1:5173. The API runs on port 3001.
+Without a key the app starts and reads files, but cannot analyse them.
 
 Then try the samples:
 
@@ -36,13 +37,11 @@ Then try the samples:
 
 ### Settings
 
-Every setting has a default, so this step is optional. Copy `.env.example` to
-`.env` to change the port, the limits or the database, then restart.
+Everything except the key has a default. Change the port, the limits, the Gemini
+models or the database in `.env`, then restart.
 
-- **Gemini:** set `GEMINI_API_KEY`. The choice "Google Gemini" then appears in
-  the app.
-- **Postgres:** set `DATABASE_URL`. Without it, data is kept in `data/` by PGlite,
-  which is Postgres running inside Node.js.
+To use a Postgres server, set `DATABASE_URL`. Without it, data is kept in `data/`
+by PGlite, which is Postgres running inside Node.js.
 
 ### Commands
 
@@ -82,8 +81,9 @@ Inside `server/src`:
 | `extraction` | One extractor per file type, listed in `registry.ts` |
 | `chunking` | Splitting text. Each chunk keeps its document and location |
 | `analysis` | The two stages, quote checks and value comparison |
-| `llm` | The `LlmProvider` interface, demo mode, Gemini and the prompts |
+| `llm` | The `LlmProvider` interface, Gemini and the prompts |
 | `db` | All SQL |
+| `test` | Helpers for tests, including a rule-based stand-in for the AI |
 
 How it keeps results traceable:
 
@@ -122,17 +122,17 @@ How it keeps results traceable:
 - A summary, discrepancies, missing information, insights and a comparison table.
 - A source window with filename, location and quote.
 - Copying the results as Markdown, including sources.
-- Demo mode and Google Gemini. Each result says which one made it, and the app
-  never replaces Gemini with demo mode without saying so.
+- Analysis with Google Gemini, with retries and a second model when it is busy.
 
 How it was checked:
 
 - Automated tests cover each module and the complete path from upload to result,
-  which must match `samples/EXPECTED.md`. The database tests run on PGlite
+  which must match `samples/EXPECTED.md`. They use a rule-based stand-in for the
+  AI, so they always give the same result. The database tests run on PGlite
   directly and through the normal Postgres driver.
 - Gemini was also run for real on the samples. Each full comparison gave the
-  expected three discrepancies and one missing field. The automated tests use a
-  simulated Gemini.
+  expected three discrepancies and one missing field. The code that talks to
+  Gemini is tested with simulated replies.
 - The page was checked in Microsoft Edge at desktop and phone size, and with axe,
   an automated accessibility checker.
 
@@ -141,8 +141,7 @@ Postgres server, photos of real documents, and many users at once.
 
 ## Known limitations
 
-- **Demo mode does not understand text** and cannot answer questions. It reads `Label: value` lines and CSV
-  cells with a known label. It uses the instruction only to pick out known fields.
+- **It depends on Gemini.** There is no other way to analyse documents.
 - **Answers come only from the extracted facts.** If the first stage misses
   something, the summary can say it "was not found" although a document has it.
 - **Gemini's answers vary.** It may leave out minor facts in one run and include
@@ -154,8 +153,8 @@ Postgres server, photos of real documents, and many users at once.
   tested only with clean, generated images, not photos or handwriting.
 - **Scanned PDFs are not read.** The app suggests uploading the pages as images.
 - **Limits:** 4 MB per file, 50 PDF pages, 40 megapixels per image, 300,000
-  characters and 1,000 facts per document, 10 documents per analysis. A document over a limit is refused, never
-  cut short.
+  characters and 1,000 facts per document, 10 documents per analysis. A document
+  over a limit is refused, never cut short.
 - A document cannot be deleted by hand. It disappears after 24 hours.
 - There is no list of earlier analyses. The address of the page reopens the
   current one in the same browser.
@@ -184,7 +183,7 @@ What is in place:
 
 What to know:
 
-- **Gemini receives data.** Choosing it sends the document text, the filenames and
+- **Gemini receives data.** Each analysis sends the document text, the filenames and
   the instruction to Google. On the free tier, Google may use and review them. The
   page says so before use. Do not use confidential documents.
 - **There is no limit per visitor.** On a public address, someone could fill the

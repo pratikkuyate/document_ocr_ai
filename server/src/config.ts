@@ -49,7 +49,7 @@ export interface Config {
   /** Limits how much work one document can cause. A longer one is refused, never cut. */
   maxDocumentCharacters: number;
   retentionHours: number;
-  /** Missing when there is no key. Then only the mock can be used. */
+  /** Missing when there is no key. Then documents cannot be analysed. */
   gemini: { apiKey: string; models: string[] } | undefined;
   /** Secure cookies only work over HTTPS, so they are off for local use. */
   secureCookies: boolean;

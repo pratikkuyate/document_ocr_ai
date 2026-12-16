@@ -3,12 +3,13 @@ import { cleanupExpired } from './cleanup';
 import type { Config } from './config';
 import type { Database } from './db/database';
 import { errorHandler, notFoundHandler } from './errors';
-import type { Providers } from './llm/providers';
+import type { LlmProvider } from './llm/provider';
 import { analysesRouter } from './routes/analyses';
 import { documentsRouter } from './routes/documents';
 import { healthRouter } from './routes/health';
 
-export function createApp(db: Database, config: Config, providers: Providers): Express {
+/** Without a provider, documents can be uploaded but not analysed. */
+export function createApp(db: Database, config: Config, provider?: LlmProvider): Express {
   const app = express();
   app.disable('x-powered-by');
   app.use((_req, res, next) => {
@@ -20,8 +21,8 @@ export function createApp(db: Database, config: Config, providers: Providers): E
   app.use(
     '/api',
     cleanupExpired(db, config),
-    documentsRouter(db, config, providers),
-    analysesRouter(db, config, providers),
+    documentsRouter(db, config, provider !== undefined),
+    analysesRouter(db, config, provider),
   );
   app.use(notFoundHandler);
   app.use(errorHandler);

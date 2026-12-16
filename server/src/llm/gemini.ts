@@ -158,17 +158,17 @@ async function readFailure(response: Response, model: string): Promise<Failure> 
   const details = parsed.data?.error.details ?? [];
 
   if (status >= 500) {
-    const message = 'Gemini is very busy right now. Try again later, or use demo mode.';
+    const message = 'Gemini is very busy right now. Please try again later.';
     return { scope: 'busy', message };
   }
   if (status === 429) {
     const quotas = details.flatMap(({ violations }) => violations ?? []);
     if (quotas.some(({ quotaId }) => quotaId?.includes('PerDay'))) {
       const message =
-        "Gemini's free limit for today has been used up. Try again tomorrow, or use demo mode.";
+        "Gemini's free limit for today has been used up. Please try again tomorrow.";
       return { scope: 'model', message };
     }
-    const message = 'Too many requests to Gemini. Wait a minute and try again, or use demo mode.';
+    const message = 'Too many requests to Gemini. Wait a minute and try again.';
     return { scope: 'busy', message };
   }
 
